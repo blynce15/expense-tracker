@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isNew } from '../lib/flash'
 import Reveal from '../components/Reveal'
 import { useCountUp } from '../lib/countUp'
 import { NavySkeleton } from '../components/Skeleton'
@@ -662,7 +663,7 @@ function Recent({ data, onSelect }) {
       ) : (
         <ul className="mx-4 overflow-hidden rounded-[24px] bg-card shadow-card">
           {data.recent.map((t) => (
-            <li key={t.id} className="border-b border-line last:border-0">
+            <li key={t.id} className={`border-b border-line last:border-0 ${isNew(t.id) ? 'row-new' : ''}`}>
               <button onClick={() => onSelect(t)} className="flex w-full items-center gap-3 px-4 py-2 text-left">
                 <TransactionRow
                   t={t}

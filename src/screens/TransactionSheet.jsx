@@ -6,7 +6,8 @@ import GoalPicker from '../components/GoalPicker'
 import MerchantIcon from '../components/MerchantIcon'
 import Sheet from '../components/Sheet'
 import { checkOverdraft, fetchAccountsWithBalances, isInvest } from '../lib/balances'
-import { slideDown, useExit } from '../lib/exit'
+import { reducedMotion, slideDown, useExit } from '../lib/exit'
+import { markNew } from '../lib/flash'
 import { formatDay, monthRange, todayISO } from '../lib/dates'
 import { checkGoals, savingsEffect } from '../lib/goals'
 import { defaultAccountId, fetchLastUsedAccountId, fetchLookups, lookupCache } from '../lib/lookups'
@@ -78,6 +79,7 @@ function suggestCategory(history, type, name) {
 // Step 1: amount (number pad). Step 2: a sheet with the name and categories, then Save.
 // Invest (teal): step 1 also has Put in / Take out; step 2 has only the name and this month's total.
 export default function TransactionSheet({ transaction, onClose, onSaved }) {
+  const [saved, setSaved] = useState(false)
   const exitRef = useExit((ghost) => slideDown(ghost, 260))
   const isNew = !transaction
   const [lookups, setLookups] = useState(lookupCache.lookups)
@@ -205,13 +207,20 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
       setBusy(false)
       return setError(e.message)
     }
-    const { error } = isNew
-      ? await supabase.from('transactions').insert(row)
+    const { data, error } = isNew
+      ? await supabase.from('transactions').insert(row).select('id')
       : await supabase.from('transactions').update(row).eq('id', transaction.id)
-    setBusy(false)
-    if (error) return setError(error.message)
-    if (isNew) lookupCache.lastUsedAccountId = accountId
-    onSaved()
+    if (error) {
+      setBusy(false)
+      return setError(error.message)
+    }
+    if (isNew) {
+      lookupCache.lastUsedAccountId = accountId
+      markNew(data?.[0]?.id) // the lists show where it landed
+    }
+    // Save turns into a tick for a moment, then the screen closes
+    setSaved(true)
+    setTimeout(onSaved, reducedMotion() ? 0 : 520)
   }
 
   async function remove() {
@@ -581,7 +590,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
                               {c.name}
                             </span>
                             {on && (
-                              <span className="absolute top-1.5 right-1.5 grid size-[18px] place-items-center rounded-full text-white" style={{ background: c.color }}>
+                              <span className="pop-in absolute top-1.5 right-1.5 grid size-[18px] place-items-center rounded-full text-white" style={{ background: c.color }}>
                                 <Icon name={categoryId ? 'check' : 'sparkles'} size={11} strokeWidth={categoryId ? 3.4 : 2.4} />
                               </span>
                             )}
@@ -601,10 +610,10 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               <button
                 onClick={save}
                 disabled={busy}
-                className="w-full rounded-[18px] py-4 text-base font-semibold text-white disabled:opacity-60"
-                style={buttonStyle(T.button)}
+                className={`grid h-14 w-full place-items-center rounded-[18px] text-base font-semibold text-white transition-colors duration-200 ${saved ? 'bg-gain' : 'disabled:opacity-60'}`}
+                style={saved ? undefined : buttonStyle(T.button)}
               >
-                Save
+                {saved ? <Icon name="check" size={24} strokeWidth={3} className="pop-in" /> : 'Save'}
               </button>
               {!isNew && (
                 <button onClick={remove} disabled={busy} className="w-full pt-3 pb-1 text-base font-semibold text-loss">

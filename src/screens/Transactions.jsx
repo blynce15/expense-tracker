@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { reducedMotion } from '../lib/exit'
+import { isNew } from '../lib/flash'
 import { SkeletonBody } from '../components/Skeleton'
 import { FullEmpty } from '../components/EmptyLynx'
 import { MiniCard } from '../components/BankCard'
@@ -91,6 +93,7 @@ export default function Transactions({ filter, onFilterChange, filterOpen, onFil
 
   // Older transactions arrive on their own when you scroll near the end: only the next page is downloaded
   const [loadingMore, setLoadingMore] = useState(false)
+  const [gone, setGone] = useState(null) // a row that was just deleted and is folding away
   const busy = useRef(false)
   const loadMore = useCallback(async () => {
     if (busy.current || !rows || !hasMore) return
@@ -140,6 +143,7 @@ export default function Transactions({ filter, onFilterChange, filterOpen, onFil
           lookups={lookups}
           recurringNames={recurringNameSet(recurring)}
           filtered={filtered}
+          gone={gone}
           onSelect={setEditing}
         />
       )}
@@ -164,7 +168,17 @@ export default function Transactions({ filter, onFilterChange, filterOpen, onFil
       )}
 
       {editing && (
-        <TransactionDetails transaction={editing} onClose={() => setEditing(null)} onChanged={() => load(Math.max(rows.length, PAGE_SIZE))} />
+        <TransactionDetails
+          transaction={editing}
+          onClose={() => setEditing(null)}
+          onChanged={(deletedId) => {
+            const reload = () => load(Math.max(rows.length, PAGE_SIZE))
+            if (!deletedId || reducedMotion()) return reload()
+            // Deleted: its row folds away, then the list reloads
+            setGone(deletedId)
+            setTimeout(reload, 320)
+          }}
+        />
       )}
     </div>
   )
@@ -239,7 +253,7 @@ function ActiveFilters({ filter, lookups, recurring, onChange }) {
   )
 }
 
-function TransactionList({ rows, lookups, recurringNames, filtered, onSelect }) {
+function TransactionList({ rows, lookups, recurringNames, filtered, gone, onSelect }) {
   if (rows.length === 0) {
     return (
       <FullEmpty
@@ -275,7 +289,7 @@ function TransactionList({ rows, lookups, recurringNames, filtered, onSelect }) 
         </div>
         <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {day.items.map((t) => (
-            <li key={t.id} className="border-b border-line last:border-0">
+            <li key={t.id} className={`border-b border-line last:border-0 ${t.id === gone ? 'row-out' : isNew(t.id) ? 'row-new' : ''}`}>
               <button onClick={() => onSelect(t)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                 <TransactionRow t={t} category={category(t.category_id)} accountName={accountName} recurring={isRecurring(t, recurringNames)} />
               </button>
@@ -457,7 +471,7 @@ function TypePicker({ value, onChange }) {
       </span>
       <span className={`text-xs font-bold ${on ? colours.text : 'text-muted'}`}>{label}</span>
       {on && key !== 'all' && (
-        <span className={`absolute top-[3px] right-[7px] grid size-[15px] place-items-center rounded-full ${colours.on}`}>
+        <span className={`pop-in absolute top-[3px] right-[7px] grid size-[15px] place-items-center rounded-full ${colours.on}`}>
           <Icon name="check" size={9} strokeWidth={4} />
         </span>
       )}
@@ -483,7 +497,12 @@ function Fold({ icon, tint, label, value, set, open, onToggle, children }) {
         <span className={`max-w-[50%] truncate text-sm ${set ? 'font-bold text-cobalt' : 'text-muted'}`}>{value}</span>
         <Icon name="chevronRight" size={17} className={`shrink-0 text-muted/70 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
-      {open && <div className="px-3.5 pb-3.5">{children}</div>}
+      {/* Eases open (and shut); while shut its controls can't be reached */}
+      <div className={`fold ${open ? 'open' : ''}`} inert={!open}>
+        <div>
+          <div className="px-3.5 pb-3.5">{children}</div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -578,7 +597,7 @@ function CategoryTiles({ categories, picked, onToggle, onClear }) {
               </span>
               <b className={`block truncate text-[11.5px] ${c.archived ? 'text-muted' : ''}`}>{c.name}</b>
               {on && (
-                <span className="absolute top-1 right-1 grid size-[17px] place-items-center rounded-full text-white" style={{ backgroundColor: c.color }}>
+                <span className="pop-in absolute top-1 right-1 grid size-[17px] place-items-center rounded-full text-white" style={{ backgroundColor: c.color }}>
                   <Icon name="check" size={10} strokeWidth={4} />
                 </span>
               )}

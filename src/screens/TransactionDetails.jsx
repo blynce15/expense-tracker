@@ -104,7 +104,7 @@ export default function TransactionDetails({ transaction, onClose, onChanged }) 
     const { error } = await supabase.from('transactions').delete().eq('id', tx.id)
     setBusy(false)
     if (error) return setError(error.message)
-    onChanged()
+    onChanged(tx.id) // the id lets a list fold the row away first
     onClose()
   }
 

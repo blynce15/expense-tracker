@@ -681,9 +681,13 @@ function GoalSheet({ goal, state, onClose, onChanged, onEdit }) {
             <Icon name="bank" size={26} />
           </span>
         ) : (
-          <Ring ratio={ratio} size={66} stroke={6.5} color={color} track={`color-mix(in srgb, ${color} 16%, transparent)`}>
-            <span className="text-[28px] leading-none">{goal.icon || DEFAULT_ICON}</span>
-          </Ring>
+          // After a move the ring fills again from empty; a goal that has just reached its target gets one halo
+          <span className={`relative shrink-0 ${message ? 'go' : ''}`}>
+            {message && ratio >= 1 && <span aria-hidden="true" className="halo-once absolute inset-0 rounded-full border-2" style={{ borderColor: color }} />}
+            <Ring ratio={ratio} size={66} stroke={6.5} color={color} track={`color-mix(in srgb, ${color} 16%, transparent)`}>
+              <span className="text-[28px] leading-none">{goal.icon || DEFAULT_ICON}</span>
+            </Ring>
+          </span>
         )}
         <span className="relative min-w-0 flex-1">
           <b className="tabular block truncate font-display text-[30px] leading-tight">{whole(goal.saved_cents)}</b>

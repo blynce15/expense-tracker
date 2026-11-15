@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Icon from './Icon'
+import { reducedMotion } from '../lib/exit'
 import { checkOverdraft } from '../lib/balances'
 import { checkGoals, savingsEffect } from '../lib/goals'
 import { lookupCache } from '../lib/lookups'
@@ -17,6 +19,7 @@ export default function PaySheet({ payment, onClose, onPaid }) {
     accounts.some((a) => a.id === payment.account_id) ? payment.account_id : (accounts[0]?.id ?? payment.account_id),
   )
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const [goalId, setGoalId] = useState(null) // when paid from / into savings; null = General savings
   const income = isIncome(payment)
   const type = income ? 'income' : 'expense'
@@ -43,7 +46,9 @@ export default function PaySheet({ payment, onClose, onPaid }) {
         return
       }
       await recordPayment(payment, { amountCents: cents, accountId, goalId: expense.goal_id })
-      onPaid()
+      // The button turns into a tick for a moment, then the sheet closes
+      setDone(true)
+      setTimeout(onPaid, reducedMotion() ? 0 : 550)
     } catch (e) {
       setError(e.message)
       setBusy(false)
@@ -99,9 +104,9 @@ export default function PaySheet({ payment, onClose, onPaid }) {
           <button
             onClick={confirm}
             disabled={busy}
-            className="w-full rounded-2xl bg-cobalt py-4 text-lg font-semibold text-white active:bg-cobalt-deep disabled:opacity-50"
+            className={`grid h-[60px] w-full place-items-center rounded-2xl text-lg font-semibold text-white transition-colors duration-200 ${done ? 'bg-gain' : 'bg-cobalt active:bg-cobalt-deep disabled:opacity-50'}`}
           >
-            Mark {formatCents(parseToCents(amount) ?? 0)} as {income ? 'received' : 'paid'}
+            {done ? <Icon name="check" size={26} strokeWidth={3} className="pop-in" /> : `Mark ${formatCents(parseToCents(amount) ?? 0)} as ${income ? 'received' : 'paid'}`}
           </button>
         </div>
       </Sheet>
