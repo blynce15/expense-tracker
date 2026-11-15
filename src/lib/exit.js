@@ -11,16 +11,19 @@ export const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 // `animate(ghost)` starts the animation(s) on the copy and returns them; the copy is removed when they end.
 // `flow`: the element sits in the page (not fixed), so the copy is pinned where the original was.
-export function useExit(animate, { flow = false } = {}) {
+// `when()`: checked as it is removed; false = no goodbye this time.
+export function useExit(animate, { flow = false, when } = {}) {
   const ref = useRef(null)
   const run = useRef(animate)
   run.current = animate
+  const check = useRef(when)
+  check.current = when
 
   useLayoutEffect(() => {
     const node = ref.current
     if (!node) return
     return () => {
-      if (reducedMotion()) return
+      if (reducedMotion() || (check.current && !check.current())) return
       // Still on screen here: note where it is and how far its lists are scrolled
       const rect = node.getBoundingClientRect()
       const all = [node, ...node.querySelectorAll('*')]
