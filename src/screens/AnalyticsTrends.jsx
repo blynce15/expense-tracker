@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Segmented from '../components/Segmented'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, useWorthExtras, whole, WORTH_PARTS } from '../components/AnalyticsKit'
 import { cachedAnalytics, creepOf, fetchAnalytics, fetchWorthHistory, monthShort, periodLabel, prevLabel, verdictOf } from '../lib/analytics'
 import { fetchLookups, lookupCache } from '../lib/lookups'
@@ -163,22 +164,18 @@ function Top({ a, w, all, range, onRange, loading }) {
         </>
       )}
       <div className="mt-3 flex justify-center">
-        <div className="flex rounded-full bg-white/12 p-[3px]" role="tablist" aria-label="Net worth over">
-          {[
-            ['12', '12 months'],
-            ['all', 'All time'],
-          ].map(([key, text]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={range === key}
-              onClick={() => range !== key && onRange(key)}
-              className={`rounded-full px-3.5 py-1 text-[12.5px] font-semibold ${range === key ? 'bg-white text-[#14318f]' : 'text-white/75'}`}
-            >
-              {key === 'all' && loading ? 'Loading…' : text}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          tone="navy"
+          size="sm"
+          fit
+          label="Net worth over"
+          options={[
+            { value: '12', label: '12 months' },
+            { value: 'all', label: loading ? 'Loading…' : 'All time' },
+          ]}
+          value={range}
+          onChange={onRange}
+        />
       </div>
     </>
   )

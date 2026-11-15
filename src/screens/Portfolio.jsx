@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Segmented from '../components/Segmented'
 import { FullEmpty } from '../components/EmptyLynx'
 import FullPage from '../components/FullPage'
 import Icon from '../components/Icon'
@@ -259,26 +260,14 @@ function ValueCard({ portfolio, cashCents, range, onRange, error }) {
         </div>
       )}
       {points && points.length > 1 && <ValueChart points={points} intraday={key === '1D'} down={down} />}
-      <div className="mt-2.5 flex gap-1 rounded-full bg-paper p-[3px]" role="tablist">
-        {PERIODS.map((p) => {
-          const on = p.key === key
-          const ok = available.includes(p)
-          return (
-            <button
-              key={p.key}
-              role="tab"
-              aria-selected={on}
-              disabled={!ok}
-              onClick={() => onRange(p.key)}
-              className={`flex-1 rounded-full py-[7px] text-[13px] font-bold transition disabled:opacity-30 ${
-                on ? 'bg-cobalt text-white shadow-[0_4px_10px_-5px_rgba(31,79,224,0.8)]' : 'text-muted'
-              }`}
-            >
-              {p.key}
-            </button>
-          )
-        })}
-      </div>
+      <Segmented
+        tone="paper"
+        size="sm"
+        className="mt-2.5"
+        options={PERIODS.map((p) => ({ value: p.key, label: p.key, disabled: !available.includes(p) }))}
+        value={key}
+        onChange={onRange}
+      />
     </section>
   )
 }
@@ -554,20 +543,11 @@ function ListSwitch({ list, onChange, portfolio }) {
     { value: 'closed', label: 'Closed', count: portfolio.closed?.length },
   ].filter((t) => t.count != null)
   return (
-    <div className="flex gap-1 rounded-full bg-line/60 p-1" role="tablist">
-      {tabs.map((t) => (
-        <button
-          key={t.value}
-          role="tab"
-          aria-selected={list === t.value}
-          onClick={() => onChange(t.value)}
-          className={`flex-1 rounded-full py-2 text-sm font-bold transition ${list === t.value ? 'bg-card text-ink shadow-[0_3px_10px_-6px_rgba(11,27,69,0.4)]' : 'text-muted'}`}
-        >
-          {t.label}
-          <span className="tabular ml-1 text-xs opacity-60">{t.count}</span>
-        </button>
-      ))}
-    </div>
+    <Segmented
+      options={tabs.map((t) => ({ ...t, extra: <span className="tabular text-xs opacity-60">{t.count}</span> }))}
+      value={list}
+      onChange={onChange}
+    />
   )
 }
 
@@ -920,18 +900,14 @@ function CashSheet({ entry, rate, onClose, onSave, onDelete }) {
       <div className="space-y-3 pb-4">
         <div className="flex flex-col items-center gap-2.5 pt-1">
           <CurrencyBadge currency={currency} big />
-          <div className="flex w-44 gap-1 rounded-full bg-line/60 p-1">
-            {Object.entries(CURRENCIES).map(([code, c]) => (
-              <button
-                key={code}
-                onClick={() => setCurrency(code)}
-                aria-pressed={currency === code}
-                className={`flex-1 rounded-full py-1.5 text-sm font-bold ${currency === code ? 'bg-card text-ink shadow-[0_3px_10px_-6px_rgba(11,27,69,0.4)]' : 'text-muted'}`}
-              >
-                {c.symbol} {code}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            size="sm"
+            tabs={false}
+            className="w-44"
+            options={Object.entries(CURRENCIES).map(([code, c]) => ({ value: code, label: `${c.symbol} ${code}` }))}
+            value={currency}
+            onChange={setCurrency}
+          />
           <p className={`tabular truncate font-display text-[42px] leading-tight font-extrabold tracking-tight ${amount ? '' : 'text-muted/40'}`}>
             {symbol}
             {amount ? formatTyping(amount) : '0'}

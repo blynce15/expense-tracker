@@ -4,6 +4,7 @@ import DatePicker from '../components/DatePicker'
 import Avatar from '../components/Avatar'
 import AmountPad from '../components/AmountPad'
 import Icon from '../components/Icon'
+import Segmented from '../components/Segmented'
 import Sheet from '../components/Sheet'
 import MerchantIcon from '../components/MerchantIcon'
 import LynxWatermark from '../components/LynxWatermark'
@@ -880,23 +881,15 @@ function CategoriesStep({ categories, setCategories, kind, setKind, form, setFor
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
-        {[
-          ['expense', 'Expenses'],
-          ['income', 'Income'],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setKind(k)}
-            aria-pressed={kind === k}
-            className={`rounded-xl py-2.5 text-sm font-semibold transition ${
-              kind === k ? 'bg-cobalt text-white shadow-[0_6px_14px_-8px_rgba(31,79,224,0.9)]' : 'text-muted'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        tabs={false}
+        options={[
+          { value: 'expense', label: 'Expenses' },
+          { value: 'income', label: 'Income' },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         {list.map((c) => tile(`${c.kind}-${c.name}`, c.selected, c.icon, c.name, c.color ?? '#868e96', () => toggle(c)))}
@@ -1610,20 +1603,15 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
             </button>
           </Row>
           <Row label="Repeats">
-            <div className="grid grid-cols-3 rounded-xl bg-paper p-[3px]">
-              {FREQUENCIES.map(([value, label]) => (
-                <button
-                  key={value}
-                  onClick={() => setForm({ ...form, frequency: value })}
-                  aria-pressed={form.frequency === value}
-                  className={`rounded-[9px] px-2.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                    form.frequency === value ? 'bg-card text-ink shadow-[0_2px_6px_rgba(11,27,69,0.12)]' : 'text-muted'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              tone="paper"
+              size="sm"
+              fit
+              tabs={false}
+              options={FREQUENCIES.map(([value, label]) => ({ value, label }))}
+              value={form.frequency}
+              onChange={(frequency) => setForm({ ...form, frequency })}
+            />
           </Row>
           <Row label={income ? 'Next date' : 'Next payment'}>
             <button onClick={() => setPicking('date')} className="flex items-center gap-1 text-base font-semibold">
@@ -1723,21 +1711,15 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
   const ideas = PAYMENT_IDEAS.filter((idea) => idea[4] === kind && !payments.some((p) => p.name === idea[0]))
   return (
     <div>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
-        {[
-          ['expense', 'Payments'],
-          ['income', 'Income'],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setKind(k)}
-            aria-pressed={kind === k}
-            className={`rounded-xl py-2.5 text-sm font-semibold transition ${kind === k ? 'bg-cobalt text-white shadow-[0_6px_14px_-8px_rgba(31,79,224,0.9)]' : 'text-muted'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        tabs={false}
+        options={[
+          { value: 'expense', label: 'Payments' },
+          { value: 'income', label: 'Income' },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
 
       {shown.length > 0 && (
         <div className="mt-3 overflow-hidden rounded-[20px] bg-card">

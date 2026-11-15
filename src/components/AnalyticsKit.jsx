@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Segmented from './Segmented'
 import Icon from './Icon'
 import { currentPeriod, isCurrentPeriod, periodLabel, shiftPeriod } from '../lib/analytics'
 import { cachedUsdRate, cashEntries, fetchUsdRate } from '../lib/cash'
@@ -48,22 +49,15 @@ export function PeriodBar({ period, onChange }) {
           <Icon name="chevronRight" />
         </button>
       </div>
-      <div className="flex shrink-0 rounded-2xl bg-line/60 p-1" role="tablist">
-        {['month', 'year'].map((kind) => (
-          <button
-            key={kind}
-            role="tab"
-            aria-selected={period.kind === kind}
-            onClick={() => period.kind !== kind && onChange(currentPeriod(kind))}
-            className={`rounded-xl px-2.5 py-2 text-[13px] font-semibold ${period.kind === kind ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
-          >
-            {kind === 'month' ? 'Month' : 'Year'}
-          </button>
-        ))}
-      </div>
+      <Segmented size="sm" fit options={KINDS} value={period.kind} onChange={(kind) => onChange(currentPeriod(kind))} />
     </div>
   )
 }
+
+const KINDS = [
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
+]
 
 // ---------- The navy look (same as Home and Savings) ----------
 
@@ -110,19 +104,7 @@ export function NavyPeriodBar({ period, onChange }) {
           <Icon name="chevronRight" size={19} />
         </button>
       </div>
-      <div className="flex shrink-0 rounded-full bg-white/12 p-[3px]" role="tablist">
-        {['month', 'year'].map((kind) => (
-          <button
-            key={kind}
-            role="tab"
-            aria-selected={period.kind === kind}
-            onClick={() => period.kind !== kind && onChange(currentPeriod(kind))}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${period.kind === kind ? 'bg-white text-[#0b1b45]' : 'text-white/75'}`}
-          >
-            {kind === 'month' ? 'Month' : 'Year'}
-          </button>
-        ))}
-      </div>
+      <Segmented tone="navy" size="sm" fit options={KINDS} value={period.kind} onChange={(kind) => onChange(currentPeriod(kind))} />
     </div>
   )
 }

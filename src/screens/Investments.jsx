@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Segmented from '../components/Segmented'
 import { fetchPension, isPensionDue } from '../lib/pension'
 import Pension from './Pension'
 import Portfolio from './Portfolio'
@@ -27,22 +28,14 @@ export default function Investments({ part = 'portfolio' }) {
   ]
   return (
     <div className="space-y-3.5 px-4 pt-1 pb-6">
-      <div className="flex gap-1 rounded-full bg-line/60 p-1" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t.value}
-            role="tab"
-            aria-selected={part === t.value}
-            onClick={() => go(t.path)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-[9px] text-[15px] font-bold transition ${
-              part === t.value ? 'bg-card text-ink shadow-[0_3px_10px_-6px_rgba(11,27,69,0.4)]' : 'text-muted'
-            }`}
-          >
-            {t.label}
-            {t.value === 'pension' && due && <span className="size-[7px] rounded-full bg-[#f0a020]" aria-label="Update due" />}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        options={tabs.map((t) => ({
+          ...t,
+          extra: t.value === 'pension' && due && <span className="size-[7px] rounded-full bg-[#f0a020]" aria-label="Update due" />,
+        }))}
+        value={part}
+        onChange={(v) => go(tabs.find((t) => t.value === v).path)}
+      />
       {part === 'pension' ? <Pension /> : <Portfolio />}
     </div>
   )

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Segmented from '../components/Segmented'
 import LynxWatermark from '../components/LynxWatermark'
 import { FullEmpty } from '../components/EmptyLynx'
 import { AccountMark } from '../components/BankCard'
@@ -437,26 +438,18 @@ export function RecurringForm({ payment, lookups, onClose, onSaved }) {
   return (
     <Sheet title={`${isNew ? 'New' : 'Edit'} recurring ${income ? 'income' : 'payment'}`} onClose={onClose} tall>
       <form onSubmit={save} className="space-y-5">
-        <div className="grid grid-cols-2 rounded-xl bg-line/60 p-1">
-          {[
-            ['expense', 'Payment'],
-            ['income', 'Income'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                if (value === type) return
-                setType(value)
-                setCategoryId(null) // categories belong to either expenses or income
-              }}
-              aria-pressed={type === value}
-              className={`rounded-lg py-2 text-sm font-semibold ${type === value ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          tabs={false}
+          options={[
+            { value: 'expense', label: 'Payment' },
+            { value: 'income', label: 'Income' },
+          ]}
+          value={type}
+          onChange={(value) => {
+            setType(value)
+            setCategoryId(null) // categories belong to either expenses or income
+          }}
+        />
 
         <div className="flex gap-2">
           <label className="w-20 shrink-0">
@@ -494,19 +487,7 @@ export function RecurringForm({ payment, lookups, onClose, onSaved }) {
 
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium text-muted">Repeats</legend>
-          <div className="grid grid-cols-3 rounded-xl bg-line/60 p-1">
-            {FREQUENCIES.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                onClick={() => setFrequency(f.value)}
-                aria-pressed={frequency === f.value}
-                className={`rounded-lg py-2 text-sm font-semibold ${frequency === f.value ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <Segmented tabs={false} options={FREQUENCIES} value={frequency} onChange={setFrequency} />
         </fieldset>
 
         <fieldset>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Segmented from '../components/Segmented'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, whole } from '../components/AnalyticsKit'
 import Icon from '../components/Icon'
 import MerchantIcon from '../components/MerchantIcon'
@@ -604,19 +605,7 @@ function PlacesAndBig({ a, category }) {
   }
   return (
     <div className={`${card} overflow-hidden px-0 pb-2`}>
-      <div className="mx-4 flex rounded-full bg-paper p-[3px]" role="tablist">
-        {['Top places', 'Biggest purchases'].map((t, i) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === i}
-            onClick={() => go(i)}
-            className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold transition ${tab === i ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <Segmented tone="paper" size="sm" className="mx-4" options={[{ value: 0, label: 'Top places' }, { value: 1, label: 'Biggest purchases' }]} value={tab} onChange={go} />
       <div
         ref={ref}
         onScroll={(e) => setTab(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
