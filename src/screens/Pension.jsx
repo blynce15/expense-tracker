@@ -88,7 +88,7 @@ export default function Pension() {
           <p className="mt-1 mb-5 text-sm font-semibold text-muted">Check in once a month</p>
           <button
             onClick={() => setSetup(true)}
-            className="rounded-full bg-cobalt px-7 py-3.5 text-[15px] font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] active:opacity-80"
+            className="rounded-full bg-cobalt px-7 py-3.5 text-[15px] font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)]"
           >
             Add pension fund
           </button>
@@ -116,7 +116,7 @@ export default function Pension() {
       <PensionCard fund={fund} summary={s} entries={data.entries} onFund={() => setFundOpen(true)} />
 
       {due ? (
-        <button onClick={() => setEditing('new')} className="flex w-full items-center gap-3 rounded-[22px] bg-card p-3 text-left shadow-[inset_0_0_0_1.5px_#ffd79a] active:scale-[.99]">
+        <button onClick={() => setEditing('new')} className="flex w-full items-center gap-3 rounded-[22px] bg-card p-3 text-left shadow-[inset_0_0_0_1.5px_#ffd79a]">
           <CalendarTile month={monthOf(today).toUpperCase()} day="1" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15.5px] font-bold">{monthOf(today, 'long')} update</span>
@@ -416,7 +416,7 @@ function Setup({ onClose, onDone }) {
       <button
         onClick={() => (step === 1 ? setStep(2) : finish())}
         disabled={busy || (step === 1 ? !name.trim() : !(valueCents > 0 && unitCount > 0))}
-        className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] active:opacity-80 disabled:opacity-40"
+        className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] disabled:opacity-40"
       >
         {step === 1 ? 'Continue' : 'Add pension fund'}
       </button>
@@ -541,7 +541,7 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
             })
           }
           disabled={busy || !(valueCents > 0 && unitCount > 0)}
-          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] active:opacity-80 disabled:opacity-40"
+          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] disabled:opacity-40"
         >
           {entry ? 'Save' : `Save ${monthOf(date, 'long')}`}
         </button>
@@ -613,7 +613,7 @@ function FundSheet({ fund, onClose, onSaved }) {
         <button
           onClick={() => run(() => savePensionFund({ name: name.trim(), provider: provider.trim() }))}
           disabled={busy || !name.trim()}
-          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white active:opacity-80 disabled:opacity-40"
+          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white disabled:opacity-40"
         >
           Save
         </button>

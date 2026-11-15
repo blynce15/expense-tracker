@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { checkPin, disableLock, lockSettings, unlockWithFaceId } from '../lib/applock'
+import { EASE_LEAVE, useExit } from '../lib/exit'
 import { supabase } from '../lib/supabase'
 import Avatar, { useProfileLook } from './Avatar'
 import PinPad, { FaceIdIcon } from './PinPad'
 
 // Full-screen lock in the app's blue: Face ID (one tap) or the 4-digit PIN
 export default function LockScreen({ email, onUnlock }) {
+  // Unlocking: the lock screen lifts away
+  const exitRef = useExit((ghost) => ghost.animate([{ opacity: 0, transform: 'scale(1.06)' }], { duration: 280, easing: EASE_LEAVE, fill: 'forwards' }))
   const { name, photo } = useProfileLook()
   const hasFaceId = !!lockSettings()?.credentialId
   const [mode, setMode] = useState(hasFaceId ? 'face' : 'pin')
@@ -37,6 +40,7 @@ export default function LockScreen({ email, onUnlock }) {
 
   return (
     <div
+      ref={exitRef}
       className="fixed inset-0 z-[70] flex flex-col items-center overflow-hidden text-white"
       style={{
         background:
@@ -68,7 +72,7 @@ export default function LockScreen({ email, onUnlock }) {
           {message && <p className="mb-3 text-center text-sm text-white/85">{message}</p>}
           <button
             onClick={faceId}
-            className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-white text-base font-extrabold text-cobalt shadow-[0_16px_30px_-14px_rgba(5,20,80,0.9)] active:scale-[.98]"
+            className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-white text-base font-extrabold text-cobalt shadow-[0_16px_30px_-14px_rgba(5,20,80,0.9)]"
           >
             <FaceIdIcon size={22} strokeWidth={3.4} />
             Unlock with Face ID

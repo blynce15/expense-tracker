@@ -290,7 +290,7 @@ function Balance({ accounts, portfolio, cashCents, pensionCents = 0, hidden, onT
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Your accounts"
-        className="flex shrink-0 flex-col items-center gap-1.5 active:scale-[.97]"
+        className="flex shrink-0 flex-col items-center gap-1.5"
       >
         <span className="relative block h-[92px] w-[118px]">
           {fan.map((a, i) => (

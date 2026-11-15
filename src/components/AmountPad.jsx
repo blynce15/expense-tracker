@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import { sheetExit, useExit } from '../lib/exit'
 import { centsToPad, formatCents, formatTyping, PAD_KEYS, parseToCents, pressKey } from '../lib/money'
 
 // The same number pad as Add transaction, in a sheet over the bottom of the screen (above other sheets).
@@ -6,11 +7,12 @@ import { centsToPad, formatCents, formatTyping, PAD_KEYS, parseToCents, pressKey
 // button sets the amount to the most allowed (e.g. a goal can't start with more than is free in savings).
 // Optional `prefix` (default €; '' for a plain number such as units) and `press` (how a key changes the text).
 export default function AmountPad({ label, amount, onChange, onDone, max = null, maxText, prefix = '€', press = pressKey }) {
+  const root = useExit(sheetExit)
   const over = max !== null && (parseToCents(amount) ?? 0) > max
   return (
-    <>
-      <div className="fixed inset-0 z-[60] bg-navy/50" onClick={() => !over && onDone()} />
-      <div className="fixed inset-x-0 bottom-0 z-[70] mx-auto max-w-lg rounded-t-[28px] bg-card px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1rem)] motion-safe:animate-[sheet-up_200ms_ease-out]">
+    <div ref={root}>
+      <div data-backdrop className="fade-in fixed inset-0 z-[60] bg-navy/50" onClick={() => !over && onDone()} />
+      <div data-panel className="sheet-panel fixed inset-x-0 bottom-0 z-[70] mx-auto max-w-lg rounded-t-[28px] bg-card px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-muted">{label}</span>
           <span className={`tabular truncate font-display text-[32px] font-extrabold ${over ? 'text-loss' : ''}`}>
@@ -52,6 +54,6 @@ export default function AmountPad({ label, amount, onChange, onDone, max = null,
           Done
         </button>
       </div>
-    </>
+    </div>
   )
 }

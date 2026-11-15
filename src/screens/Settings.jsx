@@ -219,7 +219,7 @@ export default function Settings({ session }) {
 
       {/* Investments: the getquin share link the Investments tab and Net worth read */}
       <section className="px-4">
-        <button onClick={() => setEditingGetquin(true)} className="flex w-full items-center gap-3 rounded-[22px] bg-card px-4 py-3 text-left active:opacity-90">
+        <button onClick={() => setEditingGetquin(true)} className="flex w-full items-center gap-3 rounded-[22px] bg-card px-4 py-3 text-left">
           <img src="/getquin.png" alt="" className="size-10 shrink-0 rounded-[13px] ring-1 ring-line" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Investments</span>
@@ -355,7 +355,7 @@ export default function Settings({ session }) {
 // One of the four "Your money" tiles
 function QuickTile({ onClick, icon, color, iconClass = '', title, sub }) {
   return (
-    <button onClick={onClick} className="flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] bg-card p-3.5 text-left active:scale-[.98]">
+    <button onClick={onClick} className="flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] bg-card p-3.5 text-left">
       <span
         className={`grid size-9 place-items-center rounded-xl ${iconClass}`}
         style={color ? { backgroundColor: `${color}1f`, color } : undefined}

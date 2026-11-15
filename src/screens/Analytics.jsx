@@ -264,7 +264,7 @@ function Noticing({ items }) {
             <button
               key={x.key}
               onClick={() => x.to && navigate(x.to)}
-              className={`w-[212px] shrink-0 snap-start rounded-[22px] bg-card p-3.5 text-left shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)] transition ${x.to ? 'active:scale-[0.98]' : 'cursor-default'}`}
+              className={`w-[212px] shrink-0 snap-start rounded-[22px] bg-card p-3.5 text-left shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)] transition ${x.to ? '' : 'cursor-default'}`}
             >
               <span className="grid size-9 place-items-center rounded-xl" style={{ background: `${color}22`, color }}>
                 <Icon name={x.icon} size={18} strokeWidth={2.3} />
@@ -287,7 +287,7 @@ function ColourCard({ to, icon, title, value, sub, from, toColor, glow, children
   return (
     <button
       onClick={() => navigate(to)}
-      className="relative flex min-h-[172px] min-w-0 flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white transition active:scale-[0.98]"
+      className="relative flex min-h-[172px] min-w-0 flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white transition"
       style={{ background: `linear-gradient(135deg, ${from}, ${toColor})`, boxShadow: `0 16px 28px -20px ${glow}` }}
     >
       <span className="pointer-events-none absolute -top-10 -right-9 size-[120px] rounded-full bg-white/[.12]" />
@@ -414,7 +414,7 @@ function WideCard({ to, icon, title, value, sub, from, toColor, glow, children }
   return (
     <button
       onClick={() => navigate(to)}
-      className="relative col-span-2 flex items-center gap-3.5 overflow-hidden rounded-[24px] p-3.5 text-left text-white transition active:scale-[0.98]"
+      className="relative col-span-2 flex items-center gap-3.5 overflow-hidden rounded-[24px] p-3.5 text-left text-white transition"
       style={{ background: `linear-gradient(135deg, ${from}, ${toColor})`, boxShadow: `0 16px 28px -20px ${glow}` }}
     >
       <span className="pointer-events-none absolute -top-10 -right-8 size-[120px] rounded-full bg-white/[.12]" />

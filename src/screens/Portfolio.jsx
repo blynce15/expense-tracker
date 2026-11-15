@@ -60,7 +60,7 @@ export function InvestmentsRefresh() {
     <button
       onClick={s.refresh}
       disabled={s.refreshing}
-      className="flex h-9 items-center gap-1.5 rounded-full bg-card pr-1 pl-3 text-[13px] font-semibold text-muted shadow-[0_4px_12px_-8px_rgba(11,27,69,0.35)] active:opacity-80"
+      className="flex h-9 items-center gap-1.5 rounded-full bg-card pr-1 pl-3 text-[13px] font-semibold text-muted shadow-[0_4px_12px_-8px_rgba(11,27,69,0.35)]"
       aria-label={s.time ? `Updated ${s.time}. Refresh from getquin` : 'Refresh from getquin'}
     >
       <span className={`tabular ${s.error ? 'text-loss' : ''}`}>{s.refreshing ? '…' : s.error ? 'Offline' : (s.time ?? '')}</span>
@@ -141,7 +141,7 @@ export default function Portfolio() {
     return (
       <>
         <FullEmpty title="No investments yet">
-          <button onClick={() => setEditingLink(true)} className="rounded-full bg-cobalt px-6 py-3 text-[15px] font-semibold text-white active:opacity-80">
+          <button onClick={() => setEditingLink(true)} className="rounded-full bg-cobalt px-6 py-3 text-[15px] font-semibold text-white">
             Connect getquin
           </button>
         </FullEmpty>
@@ -344,7 +344,7 @@ function ValueChart({ points, intraday, down }) {
 function Tile({ icon, color, label, value, valueClass = '', badge, onClick }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={`relative flex items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 text-left ${onClick ? 'active:scale-[.98]' : ''}`}>
+    <Tag onClick={onClick} className={`relative flex items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 text-left`}>
       <span className="grid size-[38px] shrink-0 place-items-center rounded-xl text-white" style={{ background: color }}>
         <Icon name={icon} size={19} strokeWidth={2} />
       </span>
@@ -496,7 +496,7 @@ function CashCards({ entries, totalCents, rate, onOpen, onCard = 'bg-paper' }) {
       {entries.map((e) => {
         const euros = toEuroCents(e.cents, e.currency, rate?.rate)
         return (
-          <button key={e.id} onClick={() => onOpen(e)} className={`flex w-full items-center gap-3 rounded-[18px] ${onCard} p-3 text-left active:scale-[.99]`}>
+          <button key={e.id} onClick={() => onOpen(e)} className={`flex w-full items-center gap-3 rounded-[18px] ${onCard} p-3 text-left`}>
             <CurrencyBadge currency={e.currency} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-bold">{e.name || CURRENCIES[e.currency].label}</span>
@@ -884,7 +884,7 @@ function CashListSheet({ entries, totalCents, rate, onClose, onOpen }) {
         <CashCards entries={entries} totalCents={totalCents} rate={rate} onOpen={onOpen} onCard="bg-card" />
         <button
           onClick={() => onOpen('new')}
-          className="w-full rounded-[18px] border-2 border-dashed border-line py-3.5 text-[15px] font-bold text-cobalt active:opacity-70"
+          className="w-full rounded-[18px] border-2 border-dashed border-line py-3.5 text-[15px] font-bold text-cobalt"
         >
           + Add cash
         </button>
@@ -967,7 +967,7 @@ function CashSheet({ entry, rate, onClose, onSave, onDelete }) {
         <button
           onClick={() => run(() => onSave(withAmount(entry, { name, currency, cents })))}
           disabled={busy || (!entry && cents === 0)}
-          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] active:opacity-80 disabled:opacity-40"
+          className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] disabled:opacity-40"
         >
           Save
         </button>
@@ -1021,7 +1021,7 @@ export function LinkSheet({ link, onClose, onSaved }) {
           className="w-full rounded-xl border border-line bg-card px-4 py-3 text-base outline-none focus:border-cobalt"
         />
         {error && <p className="text-sm text-loss">{error}</p>}
-        <button type="submit" disabled={busy} className="w-full rounded-2xl bg-cobalt py-4 text-base font-semibold text-white active:opacity-80 disabled:opacity-50">
+        <button type="submit" disabled={busy} className="w-full rounded-2xl bg-cobalt py-4 text-base font-semibold text-white disabled:opacity-50">
           Save
         </button>
         {link && (

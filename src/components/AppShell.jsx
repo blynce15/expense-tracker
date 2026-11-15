@@ -18,7 +18,9 @@ export function TopBar({ title, back, action, navy = false, date, email }) {
       <div className="relative flex h-14 items-center gap-1 px-2">
         {back ? (
           <button onClick={() => goBack(back)} className={`grid size-11 place-items-center rounded-full ${navy ? 'text-white' : 'text-ink'}`} aria-label="Back">
-            <Icon name="chevronLeft" />
+            <span className={`grid size-9 place-items-center rounded-full ${navy ? 'bg-white/15' : 'bg-card shadow-card'}`}>
+              <Icon name="chevronLeft" size={20} />
+            </span>
           </button>
         ) : (
           // The LynxOS lynx before the title of each main tab
@@ -62,7 +64,7 @@ export function TabBar({ route, onAdd }) {
             <li key={tab.path} className="relative grid">
               <button
                 onClick={() => navigate(tab.path)}
-                className={`grid place-items-center transition-colors active:scale-90 ${i === current ? 'text-cobalt' : 'text-muted'}`}
+                className={`grid place-items-center transition-colors ${i === current ? 'text-cobalt' : 'text-muted'}`}
                 aria-label={tab.label}
                 aria-current={i === current ? 'page' : undefined}
               >
@@ -73,7 +75,7 @@ export function TabBar({ route, onAdd }) {
         </ul>
         <button
           onClick={onAdd}
-          className="pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-full bg-cobalt text-white shadow-[0_12px_24px_-10px_rgba(31,79,224,0.75)] active:scale-95 active:bg-cobalt-deep"
+          className="pointer-events-auto grid size-[60px] shrink-0 place-items-center rounded-full bg-cobalt text-white shadow-[0_12px_24px_-10px_rgba(31,79,224,0.75)] active:bg-cobalt-deep"
           aria-label="Add transaction"
         >
           <Icon name="plus" size={28} strokeWidth={2.6} />

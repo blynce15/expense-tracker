@@ -1079,7 +1079,7 @@ function InvestStep({ invest, setInvest }) {
             enterKeyHint="go"
             className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted/50"
           />
-          <button onClick={paste} className="h-11 shrink-0 rounded-[15px] bg-teal px-4 text-sm font-bold text-white active:opacity-85">
+          <button onClick={paste} className="h-11 shrink-0 rounded-[15px] bg-teal px-4 text-sm font-bold text-white">
             Paste
           </button>
         </div>
@@ -1497,7 +1497,7 @@ function GoalsStep({ today, goals, form, setForm, savingsCents, hasSavings, savi
       <p className={capClass}>{goals.length ? 'Add another' : 'Add a goal'}</p>
       <div className="grid grid-cols-4 gap-2">
         {ideas.map(([label, name, icon]) => (
-          <button key={name} onClick={() => onOpen({ name, icon })} className="flex min-w-0 flex-col items-center gap-1.5 rounded-[18px] bg-card px-1 pt-3 pb-2.5 active:scale-[.97]">
+          <button key={name} onClick={() => onOpen({ name, icon })} className="flex min-w-0 flex-col items-center gap-1.5 rounded-[18px] bg-card px-1 pt-3 pb-2.5">
             <span className="grid size-10 place-items-center rounded-[12px] text-[21px]" style={{ backgroundColor: `${goalColor(icon)}22` }}>
               {icon}
             </span>
@@ -1752,7 +1752,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
 
       <div className={`grid grid-cols-4 gap-2 ${shown.length ? '' : 'mt-3'}`}>
         {ideas.map((idea) => (
-          <button key={idea[0]} onClick={() => onOpen(idea, kind)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-card px-1 pt-2.5 pb-2 active:scale-[.97]">
+          <button key={idea[0]} onClick={() => onOpen(idea, kind)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-card px-1 pt-2.5 pb-2">
             <MerchantIcon name={idea[0]} className="size-9 rounded-[10px] bg-paper text-xl">
               {idea[1]}
             </MerchantIcon>

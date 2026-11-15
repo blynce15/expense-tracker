@@ -98,7 +98,7 @@ function AccountList({ accounts, onSelect }) {
     <ul className="space-y-3">
       {accounts.map((a) => (
         <li key={a.id}>
-          <button onClick={() => onSelect(a)} className="block w-full text-left active:scale-[.98]" aria-label={`Edit ${a.name}`}>
+          <button onClick={() => onSelect(a)} className="block w-full text-left" aria-label={`Edit ${a.name}`}>
             <AccountCard
               account={{ ...a, color: a.color ?? ACCOUNT_COLORS[0] }}
               cents={a.balance_cents}

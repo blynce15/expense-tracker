@@ -449,7 +449,7 @@ function TypePicker({ value, onChange }) {
     onChange(next.length === TYPE_OPTIONS.length ? [] : next)
   }
   const tile = (key, on, label, icon, colours, onClick) => (
-    <button key={key} aria-pressed={on} onClick={onClick} className="relative flex flex-col items-center gap-1 rounded-[13px] pt-2 pb-1.5 transition active:scale-[0.95]">
+    <button key={key} aria-pressed={on} onClick={onClick} className="relative flex flex-col items-center gap-1 rounded-[13px] pt-2 pb-1.5 transition">
       <span className={`grid size-8 place-items-center rounded-[10px] transition ${on ? `${colours.on} shadow-[0_8px_14px_-8px_rgba(11,27,69,0.55)]` : colours.tint}`}>
         <Icon name={icon} size={17} strokeWidth={2.5} />
       </span>
@@ -499,7 +499,7 @@ function DateTiles({ date, onChange }) {
         {TILE_PRESETS.map((p) => {
           const on = date.preset === p
           return (
-            <button key={p} onClick={() => onChange({ preset: p })} aria-pressed={on} className={`relative overflow-hidden rounded-2xl px-3 pt-3 pb-2.5 text-left transition-transform active:scale-[0.98] ${on ? picked : 'bg-paper'}`}>
+            <button key={p} onClick={() => onChange({ preset: p })} aria-pressed={on} className={`relative overflow-hidden rounded-2xl px-3 pt-3 pb-2.5 text-left transition-transform ${on ? picked : 'bg-paper'}`}>
               {on && <span className="pointer-events-none absolute -top-8 -right-6 size-20 rounded-full bg-white/10" />}
               <b className="block font-display text-[15.5px] leading-tight">{PRESET_LABEL[p]}</b>
               <span className={`tabular block text-xs ${on ? 'text-white/80' : 'text-muted'}`}>{describeRange({ preset: p })}</span>
@@ -529,7 +529,7 @@ function DateTiles({ date, onChange }) {
 
 function WideTile({ icon, on, picked, title, text, onClick }) {
   return (
-    <button onClick={onClick} aria-pressed={on} className={`col-span-2 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-transform active:scale-[0.99] ${on ? picked : 'bg-paper'}`}>
+    <button onClick={onClick} aria-pressed={on} className={`col-span-2 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-transform ${on ? picked : 'bg-paper'}`}>
       <span className={`grid size-9 shrink-0 place-items-center rounded-[11px] ${on ? 'bg-white/20' : 'bg-cobalt/12 text-cobalt'}`}>
         <Icon name={icon} size={18} />
       </span>
@@ -568,7 +568,7 @@ function CategoryTiles({ categories, picked, onToggle, onClear }) {
               key={c.id}
               onClick={() => onToggle(c.id)}
               aria-pressed={on}
-              className={`relative rounded-[15px] border-2 px-0.5 pt-2.5 pb-2 text-center transition active:scale-[0.96] ${on ? '' : 'border-transparent bg-paper'} ${picked.length && !on ? 'opacity-45' : ''}`}
+              className={`relative rounded-[15px] border-2 px-0.5 pt-2.5 pb-2 text-center transition ${on ? '' : 'border-transparent bg-paper'} ${picked.length && !on ? 'opacity-45' : ''}`}
               style={on ? { borderColor: c.color, backgroundColor: `${c.color}21` } : undefined}
             >
               <span className="mx-auto mb-1 grid size-[38px] place-items-center rounded-xl text-[19px]" style={{ backgroundColor: `${c.color}${on ? '4d' : '2e'}` }}>

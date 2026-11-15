@@ -4,6 +4,7 @@ import EmptyLynx from '../components/EmptyLynx'
 import BankCard from '../components/BankCard'
 import Icon from '../components/Icon'
 import TransactionRow from '../components/TransactionRow'
+import { slideRight, useExit } from '../lib/exit'
 import { formatDay, monthName, todayISO } from '../lib/dates'
 import { formatCents } from '../lib/money'
 import { supabase } from '../lib/supabase'
@@ -17,6 +18,7 @@ const HIDDEN = '€ ••••'
 
 // One account, full screen: dark top with the account's card, then its latest transactions grouped by day.
 export default function AccountPage({ account, monthFlow, lookups, hidden, onToggleHidden, onClose, onSeeAll, onChanged }) {
+  const exitRef = useExit((ghost) => slideRight(ghost))
   const [list, setList] = useState(null)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -51,11 +53,13 @@ export default function AccountPage({ account, monthFlow, lookups, hidden, onTog
   }
 
   return (
-    <div className="fixed inset-0 z-[25] overflow-y-auto bg-navy motion-safe:animate-[page-in_260ms_cubic-bezier(.2,.8,.2,1)]">
+    <div ref={exitRef} className="nav-push fixed inset-0 z-[25] overflow-y-auto bg-navy">
       <div className="pt-[env(safe-area-inset-top)]">
         <header className="flex h-14 items-center px-2 text-white">
           <button onClick={onClose} className="grid size-11 place-items-center rounded-full" aria-label="Back">
-            <Icon name="chevronLeft" />
+            <span className="grid size-9 place-items-center rounded-full bg-white/15">
+              <Icon name="chevronLeft" size={20} />
+            </span>
           </button>
           <h1 className="flex-1 truncate text-center font-display text-lg font-bold">{account.name}</h1>
           <button

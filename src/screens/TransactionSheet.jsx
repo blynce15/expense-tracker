@@ -6,6 +6,7 @@ import GoalPicker from '../components/GoalPicker'
 import MerchantIcon from '../components/MerchantIcon'
 import Sheet from '../components/Sheet'
 import { checkOverdraft, fetchAccountsWithBalances, isInvest } from '../lib/balances'
+import { slideDown, useExit } from '../lib/exit'
 import { formatDay, monthRange, todayISO } from '../lib/dates'
 import { checkGoals, savingsEffect } from '../lib/goals'
 import { defaultAccountId, fetchLastUsedAccountId, fetchLookups, lookupCache } from '../lib/lookups'
@@ -77,6 +78,7 @@ function suggestCategory(history, type, name) {
 // Step 1: amount (number pad). Step 2: a sheet with the name and categories, then Save.
 // Invest (teal): step 1 also has Put in / Take out; step 2 has only the name and this month's total.
 export default function TransactionSheet({ transaction, onClose, onSaved }) {
+  const exitRef = useExit((ghost) => slideDown(ghost, 260))
   const isNew = !transaction
   const [lookups, setLookups] = useState(lookupCache.lookups)
   const [history, setHistory] = useState(null)
@@ -311,7 +313,8 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center bg-paper motion-safe:animate-[sheet-up_220ms_ease-out]"
+      ref={exitRef}
+      className="sheet-panel fixed inset-0 z-50 flex justify-center bg-paper"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -430,7 +433,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               {error && <p className="pt-2 text-center text-sm font-semibold text-loss">{error}</p>}
               <button
                 onClick={next}
-                className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-[18px] py-4 text-base font-semibold text-white active:opacity-90"
+                className="mt-2.5 flex w-full items-center justify-center gap-1 rounded-[18px] py-4 text-base font-semibold text-white"
                 style={buttonStyle(T.button)}
               >
                 Next
@@ -598,7 +601,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               <button
                 onClick={save}
                 disabled={busy}
-                className="w-full rounded-[18px] py-4 text-base font-semibold text-white active:opacity-90 disabled:opacity-60"
+                className="w-full rounded-[18px] py-4 text-base font-semibold text-white disabled:opacity-60"
                 style={buttonStyle(T.button)}
               >
                 Save
