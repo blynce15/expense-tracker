@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCountUp } from '../lib/countUp'
 import { SkeletonBody } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
 import { FullEmpty } from '../components/EmptyLynx'
@@ -231,6 +232,7 @@ export default function Portfolio() {
 // ───────── value card ─────────
 // Value = getquin's positions + your cash at the brokers. The gain is the positions' only (cash isn't profit).
 function ValueCard({ portfolio, cashCents, range, onRange, error }) {
+  const shown = useCountUp(portfolio ? portfolio.value_cents + cashCents : null, 'portfolio')
   if (!portfolio) {
     return (
       <section className="rounded-[24px] bg-card shadow-card p-4">
@@ -243,7 +245,7 @@ function ValueCard({ portfolio, cashCents, range, onRange, error }) {
   const key = available.some((p) => p.key === range) ? range : 'ALL'
   const change = periodChange(portfolio, key)
   const points = seriesFor(portfolio, key)
-  const [euros, decimals] = formatCents(portfolio.value_cents + cashCents).split(',')
+  const [euros, decimals] = formatCents(shown ?? portfolio.value_cents + cashCents).split(',')
   const down = change && change.cents < 0
   return (
     <section className="rounded-[24px] bg-card shadow-card p-4 pb-3.5">

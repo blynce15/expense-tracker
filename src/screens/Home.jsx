@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCountUp } from '../lib/countUp'
 import { NavySkeleton } from '../components/Skeleton'
 import BankCard, { cardBackground, MiniCard, TYPE_INFO } from '../components/BankCard'
 import Icon from '../components/Icon'
@@ -237,11 +238,14 @@ export default function Home({ onSeeAccount }) {
 }
 
 // "€7.854" big, ",43" small and faded (white, on the navy top)
+// It rolls up to its value the first time Home opens; hidden, it blurs instead of turning into dots.
 function BigAmount({ cents, hidden }) {
-  if (hidden) return <p className="mt-1 font-display text-[44px] leading-tight font-bold tracking-tight text-white">{HIDDEN}</p>
-  const [whole, decimals] = formatCents(cents).split(',')
+  const [whole, decimals] = formatCents(useCountUp(cents, 'home')).split(',')
   return (
-    <p className="tabular mt-1 truncate font-display leading-tight font-bold tracking-tight text-white">
+    <p
+      aria-hidden={hidden || undefined}
+      className={`blur-amount tabular mt-1 truncate font-display leading-tight font-bold tracking-tight text-white ${hidden ? 'is-hidden' : ''}`}
+    >
       <span className="text-[44px]">{whole}</span>
       <span className="text-2xl text-white/45">,{decimals}</span>
     </p>
@@ -297,8 +301,8 @@ function Balance({ accounts, portfolio, cashCents, pensionCents = 0, hidden, onT
           {fan.map((a, i) => (
             <span
               key={a.id}
-              className="absolute"
-              style={{ left: (offset + i) * 4, top: 10 + (offset + i) * 5, transform: `rotate(${-12 + (offset + i) * 7}deg)` }}
+              className="fan-card absolute"
+              style={{ left: (offset + i) * 4, top: 10 + (offset + i) * 5, transform: `rotate(${-12 + (offset + i) * 7}deg)`, '--i': offset + i }}
             >
               <BankCard
                 account={a}

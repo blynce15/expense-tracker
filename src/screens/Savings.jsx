@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCountUp } from '../lib/countUp'
 import { NavySkeleton } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
 import DatePicker from '../components/DatePicker'
@@ -246,7 +247,7 @@ function TotalHero({ state }) {
   const target = goals.reduce((s, g) => s + g.target_cents, 0)
   const ratio = target ? inGoals / target : 0
   const pct = Math.floor(Math.min(1, ratio) * 100)
-  const [euros, decimals] = formatCents(pot).split(',')
+  const [euros, decimals] = formatCents(useCountUp(pot, 'savings')).split(',')
   return (
     <div className="flex min-h-[138px] items-center gap-4 pt-2">
       <div className="min-w-0 flex-1">

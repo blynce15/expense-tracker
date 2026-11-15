@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useCountUp } from '../lib/countUp'
 import Segmented from './Segmented'
 import Icon from './Icon'
 import { currentPeriod, isCurrentPeriod, periodLabel, shiftPeriod } from '../lib/analytics'
@@ -110,8 +111,9 @@ export function NavyPeriodBar({ period, onChange }) {
 }
 
 // Big amount on navy: "€612" with ",40" faded
-export function BigAmount({ cents, label }) {
-  const [euros, decimals] = formatCents(cents).split(',')
+// (it rolls up to its value the first time its page opens, and from the old value when the period changes)
+export function BigAmount({ cents, label, id = label }) {
+  const [euros, decimals] = formatCents(useCountUp(cents, `big:${id}`)).split(',')
   return (
     <>
       {label && <p className="text-sm font-semibold text-white/75">{label}</p>}

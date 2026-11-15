@@ -382,12 +382,16 @@ input:autofill {
   opacity: 0;
 }
 
-/* Home's cards open like a hand of cards */
+/* Home's cards open like a hand of cards: each starts stacked and upright, then fans out to its place */
 @keyframes fan {
   from {
-    rotate: 0deg;
-    translate: 0 0;
+    transform: translate(calc(var(--i, 0) * -4px), calc(var(--i, 0) * -5px)) rotate(0deg);
   }
+}
+.fan-card {
+  transform-origin: 70% 120%;
+  animation: fan 700ms var(--ease-arrive) backwards;
+  animation-delay: calc((2 - var(--i, 0)) * 60ms + 150ms);
 }
 
 /* Hidden amounts blur instead of turning into dots */

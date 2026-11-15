@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useCountUp } from '../lib/countUp'
 import { SkeletonBody } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
 import FullPage from '../components/FullPage'
@@ -249,7 +250,9 @@ function CalendarTile({ month, day }) {
 // Always the same blue (also in dark mode), white text
 export function PensionCard({ fund, summary: s, entries = [], onFund, small = false }) {
   const months = [...entries].sort((a, b) => (a.date < b.date ? -1 : 1))
-  const [euros, decimals] = formatCents(s?.value ?? 0).split(',')
+  // The page's card rolls up to its value; the small previews (setup, as you type) don't
+  const rolled = useCountUp(small ? null : (s?.value ?? 0), 'pension')
+  const [euros, decimals] = formatCents(small ? (s?.value ?? 0) : rolled).split(',')
   return (
     <section
       className={`relative overflow-hidden bg-gradient-to-br from-[#2b5cf0] via-[#1638a8] to-[#0b1b45] text-white shadow-[0_18px_34px_-22px_rgba(22,56,168,0.9)] ${
