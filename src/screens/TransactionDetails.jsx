@@ -178,7 +178,7 @@ export default function TransactionDetails({ transaction, onClose, onChanged }) 
 
   if (mode === 'confirm') {
     return (
-      <>
+      // (the same sheet as the details: it stays in place, only its contents change)
         <Sheet title="" onClose={onClose}>
           <div className="space-y-4 text-center">
             <span className="mx-auto grid size-14 place-items-center rounded-full bg-loss/10 text-loss">
@@ -214,7 +214,6 @@ export default function TransactionDetails({ transaction, onClose, onChanged }) 
             </div>
           </div>
         </Sheet>
-      </>
     )
   }
 
