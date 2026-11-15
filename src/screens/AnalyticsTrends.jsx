@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, useWorthExtras, whole, WORTH_PARTS } from '../components/AnalyticsKit'
 import { cachedAnalytics, creepOf, fetchAnalytics, fetchWorthHistory, monthShort, periodLabel, prevLabel, verdictOf } from '../lib/analytics'
@@ -61,8 +62,9 @@ export default function AnalyticsTrends() {
     <div className="pb-6">
       <NavyTop background={BLUE_TOP}>
         <NavyPeriodBar period={period} onChange={setPeriod} />
-        {w ? <Top a={a} w={w} all={!!all} range={range} onRange={showAll} loading={loadingAll} /> : <div className="h-[92px]" />}
+        {w ? <Top a={a} w={w} all={!!all} range={range} onRange={showAll} loading={loadingAll} /> : <SkeletonHero className="h-[92px]" />}
       </NavyTop>
+      {!(a && w) && <SkeletonBody overlap />}
       {a && w && (
         <>
           <Overlap>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
 import LynxWatermark from '../components/LynxWatermark'
 import { FullEmpty } from '../components/EmptyLynx'
@@ -87,7 +88,7 @@ export default function Recurring() {
   }, [])
 
   if (error) return <p className="px-5 pt-6 text-loss">Couldn't load recurring payments: {error}</p>
-  if (!payments || !lookups) return null
+  if (!payments || !lookups) return <SkeletonBody className="pt-2" />
 
   const active = payments.filter((p) => p.active)
   const paused = payments.filter((p) => !p.active)

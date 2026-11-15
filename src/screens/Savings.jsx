@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NavySkeleton } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
 import DatePicker from '../components/DatePicker'
 import Icon from '../components/Icon'
@@ -128,7 +129,7 @@ export default function Savings() {
   }, [load])
 
   if (error) return <p className="px-5 pt-6 text-loss">Couldn&apos;t load your goals: {error}</p>
-  if (!state) return null
+  if (!state) return <NavySkeleton />
   const { goals, general } = state
   const hasSavings = savingsAccounts(state.accounts).length > 0
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
 import FullPage from '../components/FullPage'
 import Icon from '../components/Icon'
@@ -70,7 +71,7 @@ export default function Pension() {
   }, [load])
 
   if (error) return <p className="rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-muted">Couldn’t load your pension: {error}</p>
-  if (!data) return null
+  if (!data) return <SkeletonBody flush />
 
   if (!data.entries.length) {
     return (

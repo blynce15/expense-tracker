@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPill, NavyTop, Overlap, pct, resetPeriod, useWorthExtras, whole, WORTH_PARTS } from '../components/AnalyticsKit'
 import Icon from '../components/Icon'
 import MerchantIcon from '../components/MerchantIcon'
@@ -41,7 +42,8 @@ export default function Analytics() {
 
   return (
     <div className="pb-6">
-      <NavyTop>{ready ? <Standing w={w} /> : <div className="h-[230px]" />}</NavyTop>
+      <NavyTop>{ready ? <Standing w={w} /> : <SkeletonHero className="h-[230px]" />}</NavyTop>
+      {!ready && <SkeletonBody overlap />}
       {ready && (
         <>
           <Overlap>

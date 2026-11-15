@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, whole } from '../components/AnalyticsKit'
 import PutInChart from '../components/PutInChart'
 import { cachedAnalytics, fetchAnalytics, monthShort, periodLabel } from '../lib/analytics'
@@ -43,8 +44,9 @@ export default function AnalyticsSaving() {
     <div className="pb-6">
       <NavyTop background={TEAL_TOP}>
         <NavyPeriodBar period={period} onChange={setPeriod} />
-        {a ? <Top a={a} /> : <div className="h-[180px]" />}
+        {a ? <Top a={a} /> : <SkeletonHero className="h-[180px]" />}
       </NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a && (
         <>
           <Overlap>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, whole } from '../components/AnalyticsKit'
 import MerchantIcon from '../components/MerchantIcon'
 import { cachedAnalytics, fetchAnalytics, monthShort, periodLabel, placesFrom, prevLabel, verdictOf } from '../lib/analytics'
@@ -190,9 +191,10 @@ export default function AnalyticsCategories() {
             )}
           </div>
         ) : (
-          <div className="h-[108px]" />
+          <SkeletonHero className="h-[108px]" />
         )}
       </NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a &&
         (a.categories.length === 0 ? (
           <Overlap>
@@ -330,8 +332,9 @@ export function CategoryDetail({ id }) {
     <div className="pb-6">
       <NavyTop background={topFor(color)}>
         <NavyPeriodBar period={period} onChange={setPeriod} />
-        {a ? <CategoryTop a={a} catId={catId} /> : <div className="h-[108px]" />}
+        {a ? <CategoryTop a={a} catId={catId} /> : <SkeletonHero className="h-[108px]" />}
       </NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a && <CategoryBody a={a} cat={cat} catId={catId} color={color} />}
     </div>
   )

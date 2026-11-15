@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, whole } from '../components/AnalyticsKit'
 import MerchantIcon from '../components/MerchantIcon'
 import { cachedAnalytics, fetchAnalytics, incomeSources, monthShort, periodLabel, prevLabel, verdictOf } from '../lib/analytics'
@@ -51,8 +52,9 @@ export default function AnalyticsIncome() {
     <div className="pb-6">
       <NavyTop background={GREEN_TOP}>
         <NavyPeriodBar period={period} onChange={setPeriod} />
-        {a ? <Top a={a} s={s} /> : <div className="h-[110px]" />}
+        {a ? <Top a={a} s={s} /> : <SkeletonHero className="h-[110px]" />}
       </NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a && (
         <>
           <Overlap>

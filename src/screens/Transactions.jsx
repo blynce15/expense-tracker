@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import { FullEmpty } from '../components/EmptyLynx'
 import { MiniCard } from '../components/BankCard'
 import Icon from '../components/Icon'
@@ -132,6 +133,7 @@ export default function Transactions({ filter, onFilterChange, filterOpen, onFil
       )}
 
       {error && <p className="pt-4 text-loss">Couldn't load transactions: {error}</p>}
+      {!error && !(rows && lookups && recurring) && <SkeletonBody flush summary={false} rows={5} className="pt-2" />}
       {rows && lookups && recurring && (
         <TransactionList
           rows={rows}

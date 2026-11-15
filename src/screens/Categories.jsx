@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import { EMOJIS } from '../lib/emojis'
@@ -28,7 +29,7 @@ export default function Categories() {
   useEffect(load, [load])
 
   if (error) return <p className="px-5 pt-6 text-loss">Couldn't load categories: {error}</p>
-  if (!categories) return null
+  if (!categories) return <SkeletonBody summary={false} rows={5} className="pt-2" />
 
   const archived = categories.filter((c) => c.archived)
 

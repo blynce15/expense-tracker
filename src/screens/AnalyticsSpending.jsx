@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
 import { BigAmount, NavyPeriodBar, NavyPill, NavyTop, Overlap, pct, Section, usePeriod, whole } from '../components/AnalyticsKit'
 import Icon from '../components/Icon'
@@ -53,8 +54,9 @@ export default function AnalyticsSpending() {
     <div className="pb-6">
       <NavyTop background={ORANGE_TOP}>
         <NavyPeriodBar period={period} onChange={setPeriod} />
-        {a ? <Top a={a} /> : <div className="h-[92px]" />}
+        {a ? <Top a={a} /> : <SkeletonHero className="h-[92px]" />}
       </NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a && (
         <>
           <Overlap>

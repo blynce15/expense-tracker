@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import EmptyLynx from '../components/EmptyLynx'
 import BankCard from '../components/BankCard'
 import Icon from '../components/Icon'
@@ -46,7 +47,7 @@ export default function Accounts() {
   useEffect(load, [load])
 
   if (error) return <p className="px-5 pt-6 text-loss">Couldn't load accounts: {error}</p>
-  if (!accounts) return null
+  if (!accounts) return <SkeletonBody summary={false} className="pt-2" />
 
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)

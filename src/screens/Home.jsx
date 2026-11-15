@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NavySkeleton } from '../components/Skeleton'
 import BankCard, { cardBackground, MiniCard, TYPE_INFO } from '../components/BankCard'
 import Icon from '../components/Icon'
 import MerchantIcon from '../components/MerchantIcon'
@@ -155,7 +156,7 @@ export default function Home({ onSeeAccount }) {
   }
 
   if (error) return <p className="px-5 pt-6 text-loss">Couldn't load your overview: {error}</p>
-  if (!data) return null
+  if (!data) return <NavySkeleton />
   const openAccount = data.accounts.find((a) => a.id === openAccountId)
   const openPayment = data.upcoming.find((p) => p.id === openPaymentId)
 

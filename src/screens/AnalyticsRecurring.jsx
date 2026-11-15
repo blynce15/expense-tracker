@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPill, NavyTop, Overlap, pct, Section, whole } from '../components/AnalyticsKit'
 import MerchantIcon from '../components/MerchantIcon'
 import { cachedAnalytics, currentPeriod, fetchAnalytics, monthShort } from '../lib/analytics'
@@ -37,7 +38,8 @@ export default function AnalyticsRecurring() {
 
   return (
     <div className="pb-6">
-      <NavyTop background={VIOLET_TOP}>{a ? <Top a={a} pay={pay} /> : <div className="h-[116px]" />}</NavyTop>
+      <NavyTop background={VIOLET_TOP}>{a ? <Top a={a} pay={pay} /> : <SkeletonHero className="h-[116px]" />}</NavyTop>
+      {!a && <SkeletonBody overlap />}
       {a && (
         <>
           <Overlap>

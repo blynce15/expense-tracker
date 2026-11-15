@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SkeletonBody } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
 import { FullEmpty } from '../components/EmptyLynx'
 import FullPage from '../components/FullPage'
@@ -123,7 +124,7 @@ export default function Portfolio() {
   const cashCents = cashTotal(cash, rate?.rate)
   const groups = useMemo(() => allocation(portfolio?.positions ?? [], cashCents), [portfolio, cashCents])
 
-  if (link === undefined) return null
+  if (link === undefined) return <SkeletonBody flush />
 
   const linkSheet = editingLink && (
     <LinkSheet
