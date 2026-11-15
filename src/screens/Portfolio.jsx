@@ -188,7 +188,7 @@ export default function Portfolio() {
             <Today positions={portfolio.positions} onOpen={(p) => setPage({ kind: 'position', position: p })} />
           )}
 
-          <h2 className="px-1 pt-1 font-display text-lg font-bold">Allocation</h2>
+          <h2 className="px-1 pt-1 h-section">Allocation</h2>
           <Allocation
             groups={groups}
             open={allocOpen}
@@ -206,7 +206,7 @@ export default function Portfolio() {
           <ListPreview list={list} portfolio={portfolio} onOpen={(p) => setPage({ kind: 'position', position: p })} onAll={() => setPage({ kind: 'all', list })} />
         </>
       )}
-      {!portfolio && portfolioError && <p className="rounded-[22px] bg-card px-4 py-6 text-center text-muted">Couldn’t load your portfolio: {portfolioError}</p>}
+      {!portfolio && portfolioError && <p className="rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-muted">Couldn’t load your portfolio: {portfolioError}</p>}
 
       {page?.kind === 'all' && (
         <AllPage list={page.list} portfolio={portfolio} onClose={() => setPage(null)} onOpen={(p) => setPage({ kind: 'position', position: p, back: page })} />
@@ -232,7 +232,7 @@ export default function Portfolio() {
 function ValueCard({ portfolio, cashCents, range, onRange, error }) {
   if (!portfolio) {
     return (
-      <section className="rounded-[24px] bg-card p-[18px]">
+      <section className="rounded-[24px] bg-card shadow-card p-4">
         <p className="text-sm font-semibold text-muted">Portfolio value</p>
         <p className="mt-2 text-sm text-muted">{error ? 'Couldn’t reach getquin right now.' : 'Checking getquin…'}</p>
       </section>
@@ -245,7 +245,7 @@ function ValueCard({ portfolio, cashCents, range, onRange, error }) {
   const [euros, decimals] = formatCents(portfolio.value_cents + cashCents).split(',')
   const down = change && change.cents < 0
   return (
-    <section className="rounded-[24px] bg-card p-[18px] pb-3.5">
+    <section className="rounded-[24px] bg-card shadow-card p-4 pb-3.5">
       <p className="text-[13.5px] font-semibold text-muted">Portfolio value</p>
       <p className="tabular mt-1 font-display leading-none font-bold">
         <span className="text-[40px] tracking-tight">{euros}</span>
@@ -333,7 +333,7 @@ function ValueChart({ points, intraday, down }) {
 function Tile({ icon, color, label, value, valueClass = '', badge, onClick }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={`relative flex items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 text-left`}>
+    <Tag onClick={onClick} className={`relative flex items-center gap-3 rounded-[24px] bg-card shadow-card px-3.5 py-3 text-left`}>
       <span className="grid size-[38px] shrink-0 place-items-center rounded-xl text-white" style={{ background: color }}>
         <Icon name={icon} size={19} strokeWidth={2} />
       </span>
@@ -359,19 +359,19 @@ function Today({ positions, onOpen }) {
   return (
     <>
       <div className="flex items-baseline justify-between px-1 pt-1">
-        <h2 className="font-display text-lg font-bold">Today</h2>
+        <h2 className="h-section">Today</h2>
         <span className={`tabular text-[13px] font-extrabold ${t.cents < 0 ? 'text-loss' : 'text-gain'}`}>
           {arrow(t.cents)} {signed(t.cents, true)} · {percent(t.rate)}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-[20px] bg-card px-3 pt-3 pb-1.5">
+        <div className="rounded-[24px] bg-card shadow-card px-3 pt-3 pb-1.5">
           <p className="mb-1 text-[12.5px] font-bold text-muted">
             <span className="text-gain">▲</span> Best
           </p>
           {t.best.map(row)}
         </div>
-        <div className="rounded-[20px] bg-card px-3 pt-3 pb-1.5">
+        <div className="rounded-[24px] bg-card shadow-card px-3 pt-3 pb-1.5">
           <p className="mb-1 text-[12.5px] font-bold text-muted">
             <span className="text-loss">▼</span> Worst
           </p>
@@ -390,7 +390,7 @@ function Allocation({ groups, open, onToggle, onOpen, cash, cashCents, rate, onC
   const C = 2 * Math.PI * R
   let at = 0
   return (
-    <section className="rounded-[24px] bg-card p-3.5">
+    <section className="rounded-[24px] bg-card shadow-card p-4">
       <div className="flex items-center gap-3.5">
         <svg viewBox="0 0 160 160" className="size-[150px] shrink-0 overflow-visible" role="img" aria-label="Allocation">
           {groups.map((g) => {
@@ -553,9 +553,9 @@ function ListSwitch({ list, onChange, portfolio }) {
 
 function ListPreview({ list, portfolio, onOpen, onAll }) {
   const items = list === 'activity' ? (portfolio.activity ?? []) : list === 'closed' ? (portfolio.closed ?? []) : portfolio.positions
-  if (!items.length) return <p className="rounded-[22px] bg-card px-4 py-6 text-center text-muted">{list === 'closed' ? 'Nothing sold yet' : 'Nothing here yet'}</p>
+  if (!items.length) return <p className="rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-muted">{list === 'closed' ? 'Nothing sold yet' : 'Nothing here yet'}</p>
   return (
-    <div className="overflow-hidden rounded-[22px] bg-card">
+    <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
       {items.slice(0, PREVIEW).map((item, i) =>
         list === 'activity' ? (
           <ActivityRow key={i} trade={item} withDate />
@@ -715,7 +715,7 @@ function AllPage({ list, portfolio, onClose, onOpen }) {
           value={sort}
           onChange={setSort}
         />
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {[...portfolio.positions].sort(by[sort]).map((p) => (
             <PositionRow key={p.ticker + p.name} position={p} onOpen={onOpen} today={sort === 'today'} />
           ))}
@@ -727,11 +727,11 @@ function AllPage({ list, portfolio, onClose, onOpen }) {
   if (list === 'closed') {
     return (
       <FullPage title={`Closed · ${portfolio.closed.length}`} onClose={onClose}>
-        <div className="rounded-[22px] bg-card px-4 py-3.5">
+        <div className="rounded-[24px] bg-card shadow-card px-4 py-3.5">
           <p className="text-[13.5px] font-semibold text-muted">Realized profit</p>
           <p className={`tabular font-display text-[26px] font-bold ${portfolio.realized_cents < 0 ? 'text-loss' : 'text-gain'}`}>{signed(portfolio.realized_cents, true)}</p>
         </div>
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {portfolio.closed.map((p, i) => (
             <ClosedRow key={p.isin ?? i} position={p} />
           ))}
@@ -767,14 +767,14 @@ function AllPage({ list, portfolio, onClose, onOpen }) {
         const put = m.trades.reduce((s, t) => s + (t.type === 'buy' ? t.cents : t.type === 'sell' ? -t.cents : 0), 0)
         return (
           <div key={m.key}>
-            <div className="flex justify-between px-1.5 pt-2 pb-1.5 text-xs font-extrabold tracking-[.06em] text-muted uppercase">
+            <div className="flex justify-between px-1.5 pt-2 pb-1.5 label-caps">
               <span>{new Date(`${m.key}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
               <span className="tabular tracking-normal normal-case">
                 {m.trades.length}
                 {put ? ` · put in ${whole(put)}` : ''}
               </span>
             </div>
-            <div className="overflow-hidden rounded-[22px] bg-card">
+            <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
               {m.trades.map((t, i) => (
                 <ActivityRow key={i} trade={t} withDate />
               ))}
@@ -782,7 +782,7 @@ function AllPage({ list, portfolio, onClose, onOpen }) {
           </div>
         )
       })}
-      {!trades.length && <p className="rounded-[22px] bg-card px-4 py-6 text-center text-muted">Nothing here yet</p>}
+      {!trades.length && <p className="rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-muted">Nothing here yet</p>}
       {more && (
         <p ref={end} className="py-3 text-center text-[13px] font-semibold text-muted">
           Loading more…
@@ -806,7 +806,7 @@ function PositionPage({ position: p, portfolio, total, onClose }) {
   ]
   return (
     <FullPage title={p.ticker || shortName(p.name)} onClose={onClose}>
-      <section className="rounded-[24px] bg-card p-[18px]">
+      <section className="rounded-[24px] bg-card shadow-card p-4">
         <div className="flex items-center gap-3">
           <Logo item={p} />
           <div className="min-w-0">
@@ -830,7 +830,7 @@ function PositionPage({ position: p, portfolio, total, onClose }) {
           )}
         </div>
       </section>
-      <section className="grid grid-cols-2 overflow-hidden rounded-[22px] bg-card">
+      <section className="grid grid-cols-2 overflow-hidden rounded-[24px] bg-card shadow-card">
         {facts.map(([label, value], i) => (
           <div key={label} className={`px-3.5 py-3 ${i % 2 ? '' : 'border-r border-line'} ${i > 1 ? 'border-t border-line' : ''}`}>
             <p className="text-[12.5px] font-semibold text-muted">{label}</p>
@@ -841,10 +841,10 @@ function PositionPage({ position: p, portfolio, total, onClose }) {
       {trades.length > 0 && (
         <>
           <div className="flex items-baseline justify-between px-1 pt-1">
-            <h3 className="font-display text-lg font-bold">Trades</h3>
+            <h3 className="h-section">Trades</h3>
             <span className="text-[13px] font-semibold text-muted">{trades.length}</span>
           </div>
-          <div className="overflow-hidden rounded-[22px] bg-card">
+          <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
             {trades.map((t, i) => (
               <ActivityRow key={i} trade={t} withDate />
             ))}

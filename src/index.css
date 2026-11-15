@@ -149,20 +149,22 @@ input:autofill {
 }
 
 /* ---------- Shared text styles ---------- */
-/* Section title ("Coming up", "Goals") and the small grey label above a group ("THIS MONTH") */
-.h-section {
-  font-family: var(--font-display);
-  font-size: 19px;
-  line-height: 1.25;
-  font-weight: 700;
-}
-.label-caps {
-  font-size: 12px;
-  line-height: 1.33;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+@layer components {
+  /* Section title ("Coming up", "Goals") and the small grey label above a group ("THIS MONTH") */
+  .h-section {
+    font-family: var(--font-display);
+    font-size: 19px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  .label-caps {
+    font-size: 12px;
+    line-height: 1.33;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
 }
 
 /* ---------- Motion ----------

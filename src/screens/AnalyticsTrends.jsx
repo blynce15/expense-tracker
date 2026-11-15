@@ -95,7 +95,7 @@ export default function AnalyticsTrends() {
   )
 }
 
-const card = 'rounded-[24px] bg-card p-4'
+const card = 'rounded-[24px] bg-card shadow-card p-4'
 const Empty = ({ children }) => <p className={`${card} text-center text-sm text-muted`}>{children}</p>
 const Legend = ({ items }) => (
   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-muted">
@@ -187,7 +187,7 @@ function MadeOf({ w }) {
   const shown = WORTH_PARTS.filter((p) => w.parts[p.key] !== 0 || (w.partChange?.[p.key] ?? 0) !== 0)
   const inBar = shown.filter((p) => w.parts[p.key] > 0)
   return (
-    <div className="rounded-[24px] bg-card p-4 shadow-[0_14px_30px_-22px_rgba(11,27,69,0.45)]">
+    <div className="rounded-[24px] bg-card p-4 shadow-card">
       <b className="font-display text-[17px]">What it&apos;s made of</b>
       {inBar.length > 0 && (
         <div className="mt-3 mb-1.5 flex h-3.5 gap-[3px]">
@@ -252,7 +252,7 @@ function LastYear({ a }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {rows.map(([label, now, before, change, opts]) => (
-        <div key={label} className="rounded-[20px] bg-card px-2 py-3 text-center shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)]">
+        <div key={label} className="rounded-[24px] bg-card px-2 py-3 text-center shadow-card">
           <span className="block text-xs text-muted">{label}</span>
           <b className="tabular block truncate font-display text-[19px]">{now}</b>
           <span className="tabular block truncate text-[11.5px] text-muted">was {before}</span>
@@ -528,7 +528,7 @@ function Records({ a, full }) {
   return (
     <div className="grid grid-cols-2 gap-2.5">
       {items.map(([label, t, value, nowValue, emoji, color]) => (
-        <div key={label} className="relative overflow-hidden rounded-[22px] bg-card p-3.5">
+        <div key={label} className="relative overflow-hidden rounded-[24px] bg-card shadow-card p-3.5">
           <span className="pointer-events-none absolute -top-5 -right-5 size-16 rounded-full" style={{ background: `${color}14` }} />
           <span className="relative text-xl">{emoji}</span>
           <span className="relative mt-1.5 block text-[11px] font-bold tracking-[0.04em] uppercase" style={{ color }}>

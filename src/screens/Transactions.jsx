@@ -265,13 +265,13 @@ function TransactionList({ rows, lookups, recurringNames, filtered, onSelect }) 
     return (
       <section key={day.date} className="mt-4 first:mt-1">
         <div className="flex items-center justify-between px-1 pb-1.5">
-          <h2 className="text-xs font-semibold tracking-wider text-muted uppercase">{formatDay(day.date)}</h2>
+          <h2 className="label-caps">{formatDay(day.date)}</h2>
           <span className="flex gap-1.5">
             {earned > 0 && <span className="tabular rounded-full bg-gain/10 px-2 py-0.5 text-xs font-semibold text-gain">+{formatCents(earned)}</span>}
             {spent > 0 && <span className="tabular rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-ink/70">{formatCents(-spent)}</span>}
           </span>
         </div>
-        <ul className="overflow-hidden rounded-[20px] bg-card">
+        <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {day.items.map((t) => (
             <li key={t.id} className="border-b border-line last:border-0">
               <button onClick={() => onSelect(t)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
@@ -438,7 +438,7 @@ function FilterSheet({ filter, lookups, recurring, onApply, onClose }) {
 }
 
 function SectionLabel({ children, className = '' }) {
-  return <p className={`px-1 text-xs font-semibold tracking-[0.08em] text-muted uppercase ${className}`}>{children}</p>
+  return <p className={`px-1 ${className} label-caps`}>{children}</p>
 }
 
 // Filters → Type: All plus the four types; several can be picked (none = All, all four = All again)
@@ -462,7 +462,7 @@ function TypePicker({ value, onChange }) {
     </button>
   )
   return (
-    <div className="grid grid-cols-5 gap-1 rounded-[18px] bg-card p-1.5">
+    <div className="grid grid-cols-5 gap-1 rounded-[24px] bg-card shadow-card p-1.5">
       {tile('all', none, 'All', 'list', { on: 'bg-cobalt text-white', tint: 'bg-cobalt/10 text-cobalt', text: 'text-cobalt' }, () => onChange([]))}
       {TYPE_OPTIONS.map((t) => tile(t.value, value.includes(t.value), t.label, t.icon, t, () => pick(t.value)))}
     </div>
@@ -472,7 +472,7 @@ function TypePicker({ value, onChange }) {
 // A section that folds open in place: coloured icon, label, what's picked, then its contents
 function Fold({ icon, tint, label, value, set, open, onToggle, children }) {
   return (
-    <div className="overflow-hidden rounded-[20px] bg-card">
+    <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
       <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-3.5 py-3 text-left">
         <span className={`grid size-[34px] shrink-0 place-items-center rounded-[10px] text-white ${tint}`}>
           <Icon name={icon} size={17} strokeWidth={2.2} />
@@ -553,7 +553,7 @@ function CategoryTiles({ categories, picked, onToggle, onClear }) {
   return groups.map((g, i) => (
     <div key={g.kind} className={i ? 'pt-3.5' : ''}>
       <div className="flex justify-between px-0.5 pb-2">
-        <span className="text-[11px] font-bold tracking-[0.09em] text-muted uppercase">{g.label}</span>
+        <span className="label-caps">{g.label}</span>
         {i === 0 && picked.length > 0 && (
           <button onClick={onClear} className="text-[13px] font-semibold text-cobalt">
             Clear
@@ -594,7 +594,7 @@ function RecurringSwitch({ draft, setDraft, recurring }) {
   const ids = draft.recurringIds ?? []
   const toggle = (id) => setDraft((d) => ({ ...d, recurringIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] }))
   return (
-    <div className="overflow-hidden rounded-[20px] bg-card">
+    <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
       <button
         role="switch"
         aria-checked={on}

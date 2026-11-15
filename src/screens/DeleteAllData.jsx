@@ -100,7 +100,7 @@ export default function DeleteAllData({ onClose }) {
 
         <ul className={`mt-5 grid grid-cols-3 gap-2 transition-opacity ${deleting ? 'opacity-40' : ''}`}>
           {WHAT_GOES.map(([table, icon, label, color]) => (
-            <li key={table} className="rounded-[18px] bg-card px-2 py-3 text-center">
+            <li key={table} className="rounded-[24px] bg-card shadow-card px-2 py-3 text-center">
               <span className="mx-auto mb-1.5 grid size-[34px] place-items-center rounded-[11px]" style={{ background: `${color}1f`, color }}>
                 <Icon name={icon} size={17} />
               </span>
@@ -108,7 +108,7 @@ export default function DeleteAllData({ onClose }) {
               <span className="text-[11.5px] text-muted">{label}</span>
             </li>
           ))}
-          <li className="rounded-[18px] bg-card px-2 py-3 text-center">
+          <li className="rounded-[24px] bg-card shadow-card px-2 py-3 text-center">
             <span className="mx-auto mb-1.5 grid size-[34px] place-items-center rounded-[11px] bg-muted/12 text-muted">
               <Icon name="user" size={17} />
             </span>

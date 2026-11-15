@@ -10,7 +10,7 @@ import { navigate } from '../lib/useRoute'
 const VIOLET = '#7c4dff'
 // The Recurring card's violet (Analytics → Explore), as the top of this page
 const VIOLET_TOP = 'radial-gradient(120% 90% at 85% 0%, #a58bff 0%, #6d3ff0 45%, #3a1aa8 100%)'
-const card = 'rounded-[24px] bg-card shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)]'
+const card = 'rounded-[24px] bg-card shadow-card'
 
 // Analytics → Recurring (owner chose "A · Donut + tiles" with the calendar on the edge, violet like its card, and
 // "W1 · Change cards", .harness/analytics-v5c-recurring.html): what your recurring payments cost (a month, a year,

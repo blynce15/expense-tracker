@@ -16,7 +16,7 @@ export function FullEmpty({ title, text, children, className = '' }) {
   return (
     <div
       ref={ref}
-      className={`flex flex-col items-center justify-center rounded-[26px] bg-card px-7 py-10 text-center ${className}`}
+      className={`flex flex-col items-center justify-center rounded-[24px] bg-card shadow-card px-7 py-10 text-center ${className}`}
       // Room for the floating tab bar and its gap: 6rem + the home-indicator area (see App.jsx)
       style={{ minHeight: top === null ? 320 : `max(320px, calc(100dvh - ${top}px - 7rem - max(env(safe-area-inset-bottom), 12px)))` }}
     >

@@ -16,7 +16,7 @@ export default function GoalPicker({ goals, value, onChange, direction, base = '
 
   return (
     <div>
-      <h3 className="px-1 pb-2 text-xs font-bold tracking-[0.07em] text-muted uppercase">
+      <h3 className="px-1 pb-2 label-caps">
         {direction < 0 ? 'Comes out of goal' : 'Goes into goal'}
       </h3>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">

@@ -12,7 +12,7 @@ const TEAL = '#0c8599'
 const BLUE = '#1f4fe0'
 // The Saving & investing card's teal (Analytics → Explore), as the top of this page
 const TEAL_TOP = 'radial-gradient(120% 90% at 85% 0%, #5fd4e4 0%, #0c8599 45%, #06505c 100%)'
-const card = 'rounded-[24px] bg-card p-4 shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)]'
+const card = 'rounded-[24px] bg-card p-4 shadow-card'
 
 // Analytics → Savings & Investments (owner chose "B · Months on top + tiles", .harness/analytics-v11-saving.html):
 // money kept = saved (net into savings accounts) + invested (Invest − Take out). The teal top: how much you kept,

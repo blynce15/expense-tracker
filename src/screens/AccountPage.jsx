@@ -61,7 +61,7 @@ export default function AccountPage({ account, monthFlow, lookups, hidden, onTog
               <Icon name="chevronLeft" size={20} />
             </span>
           </button>
-          <h1 className="flex-1 truncate text-center font-display text-lg font-bold">{account.name}</h1>
+          <h1 className="flex-1 truncate text-center h-section">{account.name}</h1>
           <button
             onClick={() => setEditing(true)}
             className="grid size-11 place-items-center rounded-full text-white/80"
@@ -125,8 +125,8 @@ export default function AccountPage({ account, monthFlow, lookups, hidden, onTog
           )}
           {days.map(([date, items]) => (
             <div key={date}>
-              <p className="px-1 pt-4 pb-1.5 text-xs font-bold tracking-wider text-muted uppercase">{formatDay(date)}</p>
-              <ul className="overflow-hidden rounded-[20px] bg-card">
+              <p className="px-1 pt-4 pb-1.5 label-caps">{formatDay(date)}</p>
+              <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
                 {items.map((t) => (
                   <li key={t.id} className="border-b border-line last:border-0">
                     <button onClick={() => setSelected(t)} className="flex w-full items-center gap-3 px-4 py-2 text-left">

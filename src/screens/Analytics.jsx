@@ -48,7 +48,7 @@ export default function Analytics() {
             <MonthCard a={data} />
           </Overlap>
           <Noticing items={noticings(data, category, whole)} />
-          <h2 className="mt-6 mb-2.5 px-5 font-display text-[19px] font-bold">Explore</h2>
+          <h2 className="mt-6 mb-2.5 px-5 h-section">Explore</h2>
           <div className="grid grid-cols-2 gap-2.5 px-4">
             <IncomeTile a={data} />
             <SpendTile a={data} />
@@ -161,7 +161,7 @@ function MonthCard({ a }) {
   const kept = a.saving.kept
   const keptUsual = v.kept.usual !== null && a.totals.income > 0 ? v.kept.usual * a.totals.income : null
   return (
-    <div className="rounded-[24px] bg-card pb-2 shadow-[0_14px_30px_-22px_rgba(11,27,69,0.45)]">
+    <div className="rounded-[24px] bg-card pb-2 shadow-card">
       <div className="flex items-center gap-3 px-[18px] pt-4 pb-1.5">
         <span className={`grid size-[34px] shrink-0 place-items-center rounded-[11px] ${tile}`}>
           <Icon name={spendTone === 'bad' ? 'arrowUp' : spendTone === 'good' ? 'arrowDown' : 'calendar'} size={17} strokeWidth={2.4} />
@@ -245,7 +245,7 @@ function Noticing({ items }) {
   return (
     <section>
       <div className="mt-6 mb-2.5 flex items-center justify-between px-5">
-        <h2 className="font-display text-[19px] font-bold">Worth noticing</h2>
+        <h2 className="h-section">Worth noticing</h2>
         {items.length > 1 && (
           <span className="flex gap-1" aria-hidden="true">
             {items.map((x, i) => (
@@ -264,7 +264,7 @@ function Noticing({ items }) {
             <button
               key={x.key}
               onClick={() => x.to && navigate(x.to)}
-              className={`w-[212px] shrink-0 snap-start rounded-[22px] bg-card p-3.5 text-left shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)] transition ${x.to ? '' : 'cursor-default'}`}
+              className={`w-[212px] shrink-0 snap-start rounded-[24px] bg-card p-3.5 text-left shadow-card transition ${x.to ? '' : 'cursor-default'}`}
             >
               <span className="grid size-9 place-items-center rounded-xl" style={{ background: `${color}22`, color }}>
                 <Icon name={x.icon} size={18} strokeWidth={2.3} />

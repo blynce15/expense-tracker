@@ -92,7 +92,7 @@ export default function RecurringDetails({ payment: p, lookups, onClose, onPay, 
     >
       <div className="space-y-3">
         {/* Hero: what it is and what it costs */}
-        <section className="rounded-[26px] bg-card p-4 shadow-[0_14px_30px_-22px_rgba(11,27,69,0.5)]">
+        <section className="rounded-[24px] bg-card p-4 shadow-card">
           <div className="flex items-start justify-between gap-2">
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${status.cls}`}>{status.text}</span>
             {p.active && (
@@ -140,7 +140,7 @@ export default function RecurringDetails({ payment: p, lookups, onClose, onPay, 
         </div>
 
         {/* Paid from */}
-        <button onClick={onEdit} className="flex w-full items-center gap-3 rounded-[20px] bg-card px-4 py-3 text-left">
+        <button onClick={onEdit} className="flex w-full items-center gap-3 rounded-[24px] bg-card shadow-card px-4 py-3 text-left">
           {account ? (
             <MiniCard color={account.color} type={account.type} name={account.name} className="h-8 w-11 rounded-lg" />
           ) : (
@@ -182,8 +182,8 @@ export default function RecurringDetails({ payment: p, lookups, onClose, onPay, 
 
 function Fact({ icon, emoji, label, value, sub }) {
   return (
-    <div className="rounded-[20px] bg-card px-3.5 py-3">
-      <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-muted uppercase">
+    <div className="rounded-[24px] bg-card shadow-card px-3.5 py-3">
+      <p className="flex items-center gap-1.5 label-caps">
         {emoji ? <span className="text-sm leading-none">{emoji}</span> : <Icon name={icon} size={14} strokeWidth={2.2} />}
         {label}
       </p>

@@ -221,9 +221,9 @@ function MonthCalendar({ payments, onOpen, onPay }) {
   }
 
   return (
-    <section className="rounded-[26px] bg-card px-3 pt-3.5 pb-3 shadow-[0_10px_24px_-20px_rgba(11,27,69,0.5)]">
+    <section className="rounded-[24px] bg-card px-3 pt-3.5 pb-3 shadow-card">
       <div className="flex items-center gap-1.5 px-1 pb-2.5">
-        <p className="flex-1 font-display text-lg font-bold">
+        <p className="flex-1 h-section">
           {MONTH_NAMES[view.m]}
           {view.y !== Number(today.slice(0, 4)) && ` ${view.y}`}
           <span className="tabular ml-1.5 text-sm font-semibold text-muted">{formatCents(monthTotal).split(',')[0]}</span>
@@ -238,7 +238,7 @@ function MonthCalendar({ payments, onOpen, onPay }) {
 
       <div className="grid grid-cols-7 gap-1">
         {WEEKDAYS.map((w) => (
-          <span key={w} className="pb-1 text-center text-[11px] font-bold tracking-wide text-muted uppercase">
+          <span key={w} className="pb-1 text-center label-caps">
             {w}
           </span>
         ))}
@@ -300,11 +300,11 @@ function Group({ title, payments, onOpen, onPay }) {
   const costs = payments.filter((p) => !isIncome(p)).reduce((s, p) => s + p.amount_cents, 0)
   return (
     <section>
-      <p className="flex justify-between px-1.5 pb-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+      <p className="flex justify-between px-1.5 pb-1.5 label-caps">
         <span>{title}</span>
         {onPay && costs > 0 && <span className="tabular">{formatCents(costs)}</span>}
       </p>
-      <ul className="overflow-hidden rounded-[22px] bg-card">
+      <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
         {payments.map((p) => {
           const days = daysUntil(p.next_due)
           return (

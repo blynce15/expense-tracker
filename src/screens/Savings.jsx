@@ -153,7 +153,7 @@ export default function Savings() {
       </section>
 
       <div className="flex items-center justify-between px-5 pt-8 pb-3">
-        <h2 className="font-display text-lg font-bold">
+        <h2 className="h-section">
           Goals {active.length > 0 && <span className="tabular text-base font-semibold text-muted">· {active.length}</span>}
         </h2>
         <button
@@ -177,7 +177,7 @@ export default function Savings() {
         <ul className="mt-4 space-y-2.5 px-4">
           {reachedGoals.map((g) => (
             <li key={g.id}>
-              <button onClick={() => setOpenId(g.id)} className="flex w-full items-center gap-2.5 rounded-[20px] bg-card px-4 py-3 text-left">
+              <button onClick={() => setOpenId(g.id)} className="flex w-full items-center gap-2.5 rounded-[24px] bg-card shadow-card px-4 py-3 text-left">
                 <span className="text-xl leading-none">{g.icon || DEFAULT_ICON}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {g.name} <span className="font-medium text-muted">reached</span>
@@ -273,7 +273,7 @@ function TotalHero({ state }) {
   )
 }
 
-const CARD_SHADOW = 'shadow-[0_24px_40px_-24px_rgba(11,27,69,0.6)]'
+const CARD_SHADOW = 'shadow-card'
 
 // Net money into the savings accounts this month, with the last 6 months as bars (tap one to read it)
 function SavedCard({ flow }) {
@@ -309,7 +309,7 @@ function SavedCard({ flow }) {
   const ahead = current.cents >= usual
 
   return (
-    <div className={`rounded-[26px] bg-card px-[18px] pt-4 pb-3 ${CARD_SHADOW}`}>
+    <div className={`rounded-[24px] bg-card px-4 pt-4 pb-3 ${CARD_SHADOW}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-muted">{shown === current ? 'Saved this month' : `Saved in ${longMonth(shown.key)}`}</p>
@@ -583,7 +583,7 @@ function GoalSheet({ goal, state, onClose, onChanged, onEdit }) {
           </p>
         </div>
 
-        <p className="px-1 pt-4 pb-2 text-xs font-bold tracking-wider text-muted uppercase">{add ? 'From' : 'To'}</p>
+        <p className="px-1 pt-4 pb-2 label-caps">{add ? 'From' : 'To'}</p>
         <div ref={chipsRef} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
           {chips.map((c) => {
             const on = picked === c
@@ -732,7 +732,7 @@ function GoalSheet({ goal, state, onClose, onChanged, onEdit }) {
             <b className="mt-3 block text-base">Add money</b>
             <span className="text-[12.5px] text-white/80">From a card or goal</span>
           </button>
-          <button onClick={() => open('out')} className="rounded-[20px] bg-card p-4 text-left">
+          <button onClick={() => open('out')} className="rounded-[24px] bg-card shadow-card p-4 text-left">
             <span className="grid size-[38px] place-items-center rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`, color: text }}>
               <Icon name="minus" size={20} strokeWidth={2.6} />
             </span>
@@ -744,13 +744,13 @@ function GoalSheet({ goal, state, onClose, onChanged, onEdit }) {
         <p className="mt-3.5 rounded-2xl bg-card px-4 py-4 text-sm text-muted">Add a savings account first (Profile → Accounts & cards), so the money has somewhere to go.</p>
       )}
 
-      <p className="px-1 pt-5 pb-2 text-xs font-bold tracking-wider text-muted uppercase">History</p>
+      <p className="px-1 pt-5 pb-2 label-caps">History</p>
       {history.length === 0 ? (
-        <p className="rounded-[20px] bg-card px-4 py-4 text-center text-sm text-muted">
+        <p className="rounded-[24px] bg-card shadow-card px-4 py-4 text-center text-sm text-muted">
           {isGeneral ? 'Money that arrives in savings without a goal shows here.' : 'Nothing yet. Add money to get it going.'}
         </p>
       ) : (
-        <ul className="overflow-hidden rounded-[20px] bg-card">
+        <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {history.slice(0, shown).map((h) => {
             const inn = h.cents > 0
             return (
@@ -932,7 +932,7 @@ function GoalForm({ goal, general, onClose, onSaved }) {
           </p>
         </div>
 
-        <p className="px-1 pt-4 pb-2 text-xs font-bold tracking-wider text-muted uppercase">Icon</p>
+        <p className="px-1 pt-4 pb-2 label-caps">Icon</p>
         <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
           {emojis.map((em) => {
             const on = icon === em
@@ -952,8 +952,8 @@ function GoalForm({ goal, general, onClose, onSaved }) {
           })}
         </div>
 
-        <p className="px-1 pt-4 pb-2 text-xs font-bold tracking-wider text-muted uppercase">Details</p>
-        <div className="overflow-hidden rounded-[20px] bg-card">
+        <p className="px-1 pt-4 pb-2 label-caps">Details</p>
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <FormRow label="Name" icon="tag" color={color} text={text}>
             <input
               value={name}

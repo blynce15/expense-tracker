@@ -319,7 +319,7 @@ function Balance({ accounts, portfolio, cashCents, pensionCents = 0, hidden, onT
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="absolute top-full right-4 z-40 -mt-1 w-[min(310px,calc(100vw-2rem))] overflow-hidden rounded-[22px] bg-card shadow-[0_24px_50px_-14px_rgba(11,27,69,0.5)] ring-1 ring-line">
-            <p className="px-4 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted uppercase">Your accounts</p>
+            <p className="px-4 pt-3 pb-1 label-caps">Your accounts</p>
             <ul className="px-1.5 pb-1.5">
               <AccountOption
                 label="All accounts"
@@ -455,7 +455,7 @@ function BudgetCard({ budget, hidden }) {
 
   return (
     <section className={OVERLAP}>
-      <div className="relative overflow-hidden rounded-[26px] bg-card px-4 pt-3.5 pb-3.5 shadow-[0_24px_40px_-24px_rgba(11,27,69,0.6)]">
+      <div className="relative overflow-hidden rounded-[24px] bg-card px-4 pt-3.5 pb-3.5 shadow-card">
         <div className="relative flex items-center gap-4">
           {/* What's left, as a ring */}
           <div className="relative grid size-[104px] shrink-0 place-items-center">
@@ -558,7 +558,7 @@ const dateOf = (startISO, dayNumber) => {
 function SectionHead({ title, onSeeAll }) {
   return (
     <div className="flex items-baseline justify-between px-5 pb-1.5">
-      <h2 className="font-display text-lg font-bold">{title}</h2>
+      <h2 className="h-section">{title}</h2>
       {onSeeAll && (
         <button onClick={onSeeAll} className="text-sm font-semibold text-cobalt">
           See all
@@ -601,7 +601,7 @@ function PaymentTile({ p, onOpen, onPay }) {
   const long = whole.length + (income ? 1 : 0) >= 6
   const showCents = !(long && cents === '00')
   return (
-    <div className="relative h-full rounded-[22px] bg-card p-3">
+    <div className="relative h-full rounded-[24px] bg-card shadow-card p-3">
       {/* The whole tile opens the payment; the Paid button sits above it */}
       <button onClick={() => onOpen(p)} className="absolute inset-0 rounded-[22px]" aria-label={`${p.name}, ${shortDay(p.next_due)}`} />
       <div className="pointer-events-none flex items-center gap-2.5">
@@ -652,7 +652,7 @@ function Recent({ data, onSelect }) {
           <EmptyCard icon="plus" title="No transactions yet" text="Tap the + button to record your first expense or income." />
         </div>
       ) : (
-        <ul className="mx-4 overflow-hidden rounded-[20px] bg-card">
+        <ul className="mx-4 overflow-hidden rounded-[24px] bg-card shadow-card">
           {data.recent.map((t) => (
             <li key={t.id} className="border-b border-line last:border-0">
               <button onClick={() => onSelect(t)} className="flex w-full items-center gap-3 px-4 py-2 text-left">
@@ -685,7 +685,7 @@ function EmptyCard({ icon, title, text, onClick }) {
       {onClick && <Icon name="chevronRight" size={18} className="shrink-0 text-muted/60" />}
     </>
   )
-  const cls = 'flex w-full items-center gap-3 rounded-[20px] bg-card px-4 py-3.5 text-left'
+  const cls = 'flex w-full items-center gap-3 rounded-[24px] bg-card shadow-card px-4 py-3.5 text-left'
   return onClick ? (
     <button onClick={onClick} className={cls}>
       {inner}

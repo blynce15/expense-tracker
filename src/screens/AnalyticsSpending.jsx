@@ -85,7 +85,7 @@ export default function AnalyticsSpending() {
               </Section>
             </>
           ) : (
-            <p className="mx-4 mt-4 rounded-[24px] bg-card px-4 py-6 text-center text-sm text-muted">No spending in {periodLabel(a.period)}.</p>
+            <p className="mx-4 mt-4 rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-sm text-muted">No spending in {periodLabel(a.period)}.</p>
           )}
         </>
       )}
@@ -93,7 +93,7 @@ export default function AnalyticsSpending() {
   )
 }
 
-const card = 'rounded-[24px] bg-card p-4'
+const card = 'rounded-[24px] bg-card shadow-card p-4'
 const Title = ({ children, right }) => (
   <div className="flex items-baseline justify-between gap-2">
     <b className="font-display text-[17px]">{children}</b>
@@ -130,7 +130,7 @@ function Allowance({ a }) {
   const year = a.period.kind === 'year'
   const spent = a.totals.spent
   const usual = year ? (a.spending.pace.previous.at(-1) ?? 0) : (a.avgOut ?? 0)
-  const card2 = 'rounded-[24px] bg-card p-4 shadow-[0_14px_30px_-22px_rgba(11,27,69,0.45)]'
+  const card2 = 'rounded-[24px] bg-card p-4 shadow-card'
   if (!usual) {
     return (
       <div className={card2}>

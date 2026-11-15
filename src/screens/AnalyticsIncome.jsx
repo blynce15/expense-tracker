@@ -11,7 +11,7 @@ import { navigate } from '../lib/useRoute'
 const GREEN = '#2b8a3e'
 // The Income card's green (Analytics → Explore), as the top of this page
 const GREEN_TOP = 'radial-gradient(120% 90% at 85% 0%, #5fd38f 0%, #2b8a3e 45%, #145c26 100%)'
-const card = 'rounded-[24px] bg-card shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)]'
+const card = 'rounded-[24px] bg-card shadow-card'
 const COLORS = ['#2b8a3e', '#e8590c', '#1c7ed6', '#d6336c', '#7048e8', '#0c8599']
 
 // Analytics → Income (owner chose "C · Source tiles", .harness/analytics-v8-income.html): the green top with the

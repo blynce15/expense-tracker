@@ -57,7 +57,7 @@ export default function PutInChart({ wrap = (chart) => chart }) {
   const hasPension = months.some((m) => m.pension)
 
   return wrap(
-    <div className="rounded-[22px] bg-card p-4">
+    <div className="rounded-[24px] bg-card shadow-card p-4">
       <div className="flex justify-between">
         <div>
           <p className="text-[13px] font-semibold text-muted">This month</p>

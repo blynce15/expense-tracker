@@ -69,13 +69,13 @@ export default function Pension() {
     })
   }, [load])
 
-  if (error) return <p className="rounded-[22px] bg-card px-4 py-6 text-center text-muted">Couldn’t load your pension: {error}</p>
+  if (error) return <p className="rounded-[24px] bg-card shadow-card px-4 py-6 text-center text-muted">Couldn’t load your pension: {error}</p>
   if (!data) return null
 
   if (!data.entries.length) {
     return (
       <>
-        <section className="flex min-h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col items-center justify-center rounded-[28px] bg-card px-6 py-8 text-center">
+        <section className="flex min-h-[calc(100dvh-13rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col items-center justify-center rounded-[24px] bg-card shadow-card px-6 py-8 text-center">
           <div className="relative grid size-[220px] place-items-center">
             <span className="absolute size-[220px] rounded-full border-[1.5px] border-dashed border-bubble" />
             <span className="absolute size-[170px] rounded-full border-[1.5px] border-bubble" />
@@ -116,7 +116,7 @@ export default function Pension() {
       <PensionCard fund={fund} summary={s} entries={data.entries} onFund={() => setFundOpen(true)} />
 
       {due ? (
-        <button onClick={() => setEditing('new')} className="flex w-full items-center gap-3 rounded-[22px] bg-card p-3 text-left shadow-[inset_0_0_0_1.5px_#ffd79a]">
+        <button onClick={() => setEditing('new')} className="flex w-full items-center gap-3 rounded-[24px] bg-card p-3 text-left shadow-[inset_0_0_0_1.5px_#ffd79a]">
           <CalendarTile month={monthOf(today).toUpperCase()} day="1" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15.5px] font-bold">{monthOf(today, 'long')} update</span>
@@ -152,10 +152,10 @@ export default function Pension() {
       </div>
 
       <div className="flex items-baseline justify-between px-1 pt-1">
-        <h2 className="font-display text-lg font-bold">History</h2>
+        <h2 className="h-section">History</h2>
         <span className="text-[13px] font-semibold text-muted">tap a month to edit</span>
       </div>
-      <section className="rounded-[22px] bg-card py-1.5">
+      <section className="rounded-[24px] bg-card shadow-card py-1.5">
         {s.history.map((e, i) => (
           <button key={e.id} onClick={() => setEditing(e)} className="flex w-full items-center gap-2.5 py-2.5 pr-3.5 pl-3 text-left">
             <span className="w-[34px] text-center">
@@ -227,7 +227,7 @@ export default function Pension() {
 function Stat({ label, value, sub, tone }) {
   const color = tone === 'gain' ? 'text-gain' : tone === 'loss' ? 'text-loss' : 'text-muted'
   return (
-    <div className="min-w-0 rounded-[18px] bg-card px-3 py-3">
+    <div className="min-w-0 rounded-[24px] bg-card shadow-card px-3 py-3">
       <p className="text-xs font-bold text-muted">{label}</p>
       <p className={`tabular mt-0.5 truncate font-display text-base font-bold ${tone ? color : ''}`}>{value}</p>
       <p className={`tabular truncate text-[11.5px] font-bold ${color}`}>{sub}</p>
@@ -400,12 +400,12 @@ function Setup({ onClose, onDone }) {
       <PensionCard fund={{ name, provider }} summary={preview} small />
 
       {step === 1 ? (
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <TextRow label="Name" value={name} onChange={setName} placeholder="e.g. PPR Reforma" autoFocus />
           <TextRow label="Provider" value={provider} onChange={setProvider} placeholder="e.g. your bank or insurer" />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <PadRow label="Value now" value={value ? formatCents(valueCents) : null} on={pad === 'value'} onClick={() => setPad('value')} />
           <PadRow label="You put in so far" hint="Everything since you opened it" value={putIn ? formatCents(putCents) : null} on={pad === 'putIn'} onClick={() => setPad('putIn')} />
           <PadRow label="Company put in so far" hint="Everything your employer added" value={company ? formatCents(companyCents) : null} on={pad === 'company'} onClick={() => setPad('company')} />
@@ -507,7 +507,7 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
             <p className="text-[13px] font-semibold text-muted">{entry ? `Entered ${dayMonth(date)}` : 'As of today'}</p>
           </div>
         </div>
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <PadRow label="Value now" hint={prev ? `Last month ${formatCents(prev.value_cents)}` : null} value={value ? formatCents(valueCents) : null} on={pad === 'value'} onClick={() => setPad('value')} />
           <PadRow
             label={isStart ? 'You put in so far' : 'You put in'}
@@ -605,7 +605,7 @@ function FundSheet({ fund, onClose, onSaved }) {
   return (
     <Sheet title="Pension fund" onClose={onClose}>
       <div className="space-y-3 pb-4">
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <TextRow label="Name" value={name} onChange={setName} placeholder="e.g. PPR Reforma" />
           <TextRow label="Provider" value={provider} onChange={setProvider} placeholder="e.g. your bank or insurer" />
         </div>

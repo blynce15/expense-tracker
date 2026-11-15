@@ -134,7 +134,7 @@ export function Section({ n, title, right, children }) {
   return (
     <section className="px-4">
       <div className="mt-6 mb-2.5 flex items-baseline justify-between gap-2 px-1">
-        <h2 className="flex items-center gap-2 font-display text-[18px] font-bold">
+        <h2 className="flex items-center gap-2 h-section">
           {n && <span className="grid size-[22px] shrink-0 place-items-center rounded-[7px] bg-ink font-sans text-xs text-paper">{n}</span>}
           {title}
         </h2>

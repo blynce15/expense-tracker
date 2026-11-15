@@ -309,7 +309,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
       <Icon name="pencil" size={20} strokeWidth={2} />
     )
   const placeholder = investing ? 'Investing' : type === 'income' ? 'Salary' : type === 'transfer' ? 'To savings' : 'Pingo Doce'
-  const label = 'px-1 pb-2 text-xs font-bold tracking-[0.07em] text-muted uppercase'
+  const label = 'px-1 pb-2 label-caps'
 
   return (
     <div
@@ -327,7 +327,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               <button onClick={onClose} className="grid size-10 place-items-center rounded-full bg-card text-muted" aria-label="Close">
                 <Icon name="close" size={20} />
               </button>
-              <h2 className="flex-1 text-center font-display text-[17px] font-bold">{title}</h2>
+              <h2 className="flex-1 text-center h-section">{title}</h2>
               <span className="w-10" />
             </div>
 
@@ -357,7 +357,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               })}
             </div>
 
-            <div className="relative mx-4 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-card">
+            <div className="relative mx-4 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] bg-card shadow-card">
               <span
                 className="pointer-events-none absolute -top-16 -right-12 size-[190px] rounded-full transition-colors"
                 style={{ background: tint(T.color, 12) }}
@@ -448,14 +448,14 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
               <button onClick={() => setStep(1)} className="grid size-10 place-items-center rounded-full bg-card text-ink" aria-label="Back to amount">
                 <Icon name="chevronLeft" size={20} />
               </button>
-              <h2 className="flex-1 text-center font-display text-[17px] font-bold">
+              <h2 className="flex-1 text-center h-section">
                 {T.label} · {dayLabel}
               </h2>
               <span className="w-10" />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 motion-safe:animate-[step-in_240ms_ease-out]">
-              <div className="relative flex items-center gap-3 overflow-hidden rounded-[22px] bg-card p-3.5 shadow-[0_14px_30px_-24px_rgba(11,27,69,0.6)]">
+              <div className="relative flex items-center gap-3 overflow-hidden rounded-[24px] bg-card p-3.5 shadow-card">
                 <span className="pointer-events-none absolute -top-10 -right-8 size-[120px] rounded-full" style={{ background: tint(previewColor, 12) }} />
                 <MerchantIcon
                   name={type === 'transfer' || investing ? '' : name}
@@ -508,7 +508,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
                   <div>
                     <h3 className={label}>To card</h3>
                     {otherAccounts.filter((a) => !a.archived).length === 0 ? (
-                      <p className="rounded-[18px] bg-card px-4 py-5 text-center text-sm text-muted">
+                      <p className="rounded-[24px] bg-card shadow-card px-4 py-5 text-center text-sm text-muted">
                         Add a second account in Profile → Accounts & cards to move money between them.
                       </p>
                     ) : (
@@ -631,7 +631,7 @@ export default function TransactionSheet({ transaction, onClose, onSaved }) {
 
       {picking === 'account' && (
         <Sheet title={fromWord === 'Into' ? 'Into which card' : 'From which card'} onClose={() => setPicking(null)}>
-          <ul className="overflow-hidden rounded-[20px] bg-card">
+          <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
             {accounts.map((a) => (
               <li key={a.id} className="border-b border-line last:border-0">
                 <button

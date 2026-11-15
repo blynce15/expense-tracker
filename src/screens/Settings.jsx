@@ -182,7 +182,7 @@ export default function Settings({ session }) {
 
       {/* Budget day */}
       <section className="px-4">
-        <div className="relative flex items-center gap-3 rounded-[22px] bg-card px-4 py-3">
+        <div className="relative flex items-center gap-3 rounded-[24px] bg-card shadow-card px-4 py-3">
           <ColorTile color="#f08c00" icon="calendar" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Budget starts on</span>
@@ -219,7 +219,7 @@ export default function Settings({ session }) {
 
       {/* Investments: the getquin share link the Investments tab and Net worth read */}
       <section className="px-4">
-        <button onClick={() => setEditingGetquin(true)} className="flex w-full items-center gap-3 rounded-[22px] bg-card px-4 py-3 text-left">
+        <button onClick={() => setEditingGetquin(true)} className="flex w-full items-center gap-3 rounded-[24px] bg-card shadow-card px-4 py-3 text-left">
           <img src="/getquin.png" alt="" className="size-10 shrink-0 rounded-[13px] ring-1 ring-line" />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Investments</span>
@@ -307,7 +307,7 @@ export default function Settings({ session }) {
       </TopicCard>
 
       {/* Sign out, Delete all data */}
-      <ul className="mx-4 divide-y divide-line overflow-hidden rounded-[22px] bg-card">
+      <ul className="mx-4 divide-y divide-line overflow-hidden rounded-[24px] bg-card shadow-card">
         <Row onClick={() => supabase.auth.signOut()} tile={<ColorTile color="#8892a6" icon="logout" />} title="Sign out" plain />
         <Row
           onClick={() => setDeleting(true)}
@@ -355,7 +355,7 @@ export default function Settings({ session }) {
 // One of the four "Your money" tiles
 function QuickTile({ onClick, icon, color, iconClass = '', title, sub }) {
   return (
-    <button onClick={onClick} className="flex min-w-0 flex-col items-start gap-2.5 rounded-[22px] bg-card p-3.5 text-left">
+    <button onClick={onClick} className="flex min-w-0 flex-col items-start gap-2.5 rounded-[24px] bg-card shadow-card p-3.5 text-left">
       <span
         className={`grid size-9 place-items-center rounded-xl ${iconClass}`}
         style={color ? { backgroundColor: `${color}1f`, color } : undefined}
@@ -373,7 +373,7 @@ function QuickTile({ onClick, icon, color, iconClass = '', title, sub }) {
 // A card for one topic, with a small coloured header
 function TopicCard({ icon, color, title, children }) {
   return (
-    <section className="mx-4 space-y-3 rounded-[24px] bg-card p-3.5">
+    <section className="mx-4 space-y-3 rounded-[24px] bg-card shadow-card p-4">
       <p className="flex items-center gap-2 px-0.5 text-[15px] font-bold">
         <span className="grid size-7 place-items-center rounded-lg" style={{ backgroundColor: `${color}1f`, color }}>
           <Icon name={icon} size={15} strokeWidth={2.2} />
@@ -513,7 +513,7 @@ function PinSheet({ flow, canFaceId, onFaceId, onClose }) {
           <span className="grid size-20 place-items-center rounded-[26px] bg-card text-cobalt shadow-[0_16px_30px_-18px_rgba(11,27,69,0.6)]">
             <FaceIdIcon size={44} strokeWidth={2.6} />
           </span>
-          <p className="mt-4 font-display text-lg font-bold">Also unlock with Face ID?</p>
+          <p className="mt-4 h-section">Also unlock with Face ID?</p>
           <p className="mt-1 text-sm text-muted">Your iPhone will ask for Face ID once to set it up. Your PIN always works too.</p>
           <button
             onClick={async () => {
@@ -536,7 +536,7 @@ function PinSheet({ flow, canFaceId, onFaceId, onClose }) {
   return (
     <Sheet title={flow === 'disable' ? 'Turn off app lock' : flow === 'change' ? 'Change PIN' : 'Turn on app lock'} onClose={onClose}>
       <div className="flex flex-col items-center pb-3">
-        <p className="mb-1 font-display text-lg font-bold">{titles[step]}</p>
+        <p className="mb-1 h-section">{titles[step]}</p>
         <p className="mb-5 min-h-5 text-sm text-loss">{note}</p>
         <PinPad key={step} onComplete={complete} error={wrong} />
       </div>
@@ -563,7 +563,7 @@ function DefaultAccountSheet({ accounts, pinnedId, onPick, onClose }) {
   return (
     <Sheet title="Default account" onClose={onClose}>
       <p className="pb-3 text-sm text-muted">New transactions start on this account. You can still switch while adding one.</p>
-      <ul className="overflow-hidden rounded-[20px] bg-card">
+      <ul className="overflow-hidden rounded-[24px] bg-card shadow-card">
         {option(
           null,
           <span className="grid h-8 w-11 shrink-0 place-items-center rounded-lg bg-paper text-cobalt">

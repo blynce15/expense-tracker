@@ -52,7 +52,7 @@ export default function DatePicker({ value, onChange, dimFuture = true, quickPic
           <button onClick={() => moveMonth(-1)} className="grid size-11 place-items-center rounded-full text-muted" aria-label="Previous month">
             <Icon name="chevronLeft" />
           </button>
-          <p className="flex-1 text-center font-display text-lg font-bold">{monthLabel}</p>
+          <p className="flex-1 text-center h-section">{monthLabel}</p>
           <button onClick={() => moveMonth(1)} className="grid size-11 place-items-center rounded-full text-muted" aria-label="Next month">
             <Icon name="chevronRight" />
           </button>

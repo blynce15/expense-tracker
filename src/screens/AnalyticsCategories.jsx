@@ -83,7 +83,7 @@ function ChangePill({ now, usual, small = false }) {
   )
 }
 
-const card = 'rounded-[24px] bg-card p-4 shadow-[0_14px_30px_-24px_rgba(11,27,69,0.45)]'
+const card = 'rounded-[24px] bg-card p-4 shadow-card'
 // The Spending card's orange (Analytics → Explore), as the top of the categories list
 const ORANGE_TOP = 'radial-gradient(120% 90% at 85% 0%, #ffb066 0%, #f0701e 45%, #b8410a 100%)'
 const WHITES = ['#fff', 'rgba(255,255,255,.78)', 'rgba(255,255,255,.6)', 'rgba(255,255,255,.44)', 'rgba(255,255,255,.3)', 'rgba(255,255,255,.2)']
@@ -236,7 +236,7 @@ function CategoryList({ a, category }) {
                       className="pointer-events-none absolute -top-5 -right-5 size-14 rounded-full"
                       style={{ background: `${i ? '#0f8a5f' : '#e8590c'}1f` }}
                     />
-                    <span className="relative block text-[11px] font-extrabold tracking-[0.06em] text-muted uppercase">
+                    <span className="relative block label-caps">
                       {i ? 'Biggest fall' : 'Biggest rise'}
                     </span>
                     <span className="relative mt-1.5 flex items-center gap-1.5">

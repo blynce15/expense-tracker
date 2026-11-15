@@ -430,7 +430,7 @@ function Row({ label, children }) {
     </div>
   )
 }
-const capClass = 'mt-5 mb-2 px-1 text-xs font-bold tracking-[.07em] text-muted uppercase'
+const capClass = 'mt-5 mb-2 px-1 label-caps'
 const plainInput = 'bg-transparent text-right text-base font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted/60'
 
 // big: the account colours, a longer row that scrolls sideways on the page background
@@ -638,7 +638,7 @@ function AccountsStep({ accounts, form, setForm, onOpen, onRemove }) {
           <>
             <p className={capClass}>{form.type === 'meal' ? 'Your meal card' : 'Your bank'}</p>
             {/* One white card, thin lines between the logos */}
-            <div className="grid grid-cols-4 overflow-hidden rounded-[20px] bg-card">
+            <div className="grid grid-cols-4 overflow-hidden rounded-[24px] bg-card shadow-card">
               {shortcuts.map((b, i) => {
                 const lastRow = i >= Math.floor((shortcuts.length - 1) / 4) * 4
                 return (
@@ -748,7 +748,7 @@ function ColourSheet({ value, bankColor, bankName, onPick, onClose }) {
       <div className="pb-2">
         {groups.map(([group, colours]) => (
           <section key={group} className="mt-5 first:mt-1">
-            <p className="mb-2 px-0.5 text-xs font-bold tracking-[.07em] text-muted uppercase">{group}</p>
+            <p className="mb-2 px-0.5 label-caps">{group}</p>
             <div className="grid grid-cols-4 gap-2.5">
               {colours.map(([c, name]) => {
                 const selected = value === c
@@ -827,7 +827,7 @@ function DayStep({ today, startDay, setStartDay }) {
         </div>
       </div>
 
-      <div className="mt-4 rounded-[22px] bg-card p-3">
+      <div className="mt-4 rounded-[24px] bg-card shadow-card p-3">
         <div className="flex items-center justify-between px-1 pb-2">
           <span className="text-sm text-muted">Day of the month</span>
           <b className="text-sm text-cobalt">The {ordinal(startDay)}</b>
@@ -869,8 +869,8 @@ function CategoriesStep({ categories, setCategories, kind, setKind, form, setFor
       key={key}
       onClick={onClick}
       aria-pressed={on}
-      className={`flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] border-[1.5px] px-1 transition ${
-        on ? '' : 'border-transparent bg-card opacity-45'
+      className={`flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[24px] border-[1.5px] px-1 transition ${
+        on ? '' : 'border-transparent bg-card shadow-card opacity-45'
       }`}
       style={on ? { backgroundColor: `${color}2e`, borderColor: color } : undefined}
     >
@@ -1016,7 +1016,7 @@ function InvestStep({ invest, setInvest }) {
   const clear = () => setInvest({ text: '', link: null, status: 'idle', portfolio: null })
 
   const steps = (highlight) => (
-    <div className="overflow-hidden rounded-[22px] bg-card px-4 py-1.5">
+    <div className="overflow-hidden rounded-[24px] bg-card shadow-card px-4 py-1.5">
       {[
         ['Open getquin', 'Go to the portfolio you want to see here'],
         ['Share it', 'Tap Share and turn on the public link'],
@@ -1146,7 +1146,7 @@ function InvestStep({ invest, setInvest }) {
           </div>
         </div>
         <p className={capClass}>Positions</p>
-        <div className="overflow-hidden rounded-[22px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           {[70, 55, 62].map((w) => (
             <div key={w} className="flex animate-pulse items-center gap-3 border-b border-line px-4 py-3 last:border-0">
               <span className={`size-[42px] ${bar}`} />
@@ -1202,13 +1202,13 @@ function InvestStep({ invest, setInvest }) {
       </div>
 
       <div className="mt-4 mb-2 flex items-center justify-between px-1">
-        <span className="text-xs font-bold tracking-[.07em] text-muted uppercase">{all ? 'Positions' : 'Top positions'}</span>
+        <span className="label-caps">{all ? 'Positions' : 'Top positions'}</span>
         <span className="flex items-center gap-1 rounded-full bg-gain/12 px-2.5 py-1 text-[12.5px] font-bold text-gain">
           <Glyph name="check" className="size-3.5" width={3} />
           Connected
         </span>
       </div>
-      <div className="overflow-hidden rounded-[22px] bg-card">
+      <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
         {list.map((pos) => {
           const share = p.value_cents ? pos.value_cents / p.value_cents : 0
           return (
@@ -1340,7 +1340,7 @@ function GoalsStep({ today, goals, form, setForm, savingsCents, hasSavings, savi
           ))}
         </div>
 
-        <div className="mt-3.5 overflow-hidden rounded-[20px] bg-card">
+        <div className="mt-3.5 overflow-hidden rounded-[24px] bg-card shadow-card">
           <Row label="Name">
             <input
               value={form.name}
@@ -1366,7 +1366,7 @@ function GoalsStep({ today, goals, form, setForm, savingsCents, hasSavings, savi
         </div>
 
         {hasSavings ? (
-          <div className="mt-2.5 overflow-hidden rounded-[20px] bg-card">
+          <div className="mt-2.5 overflow-hidden rounded-[24px] bg-card shadow-card">
             <button onClick={() => setPicking('start')} className="flex min-h-[62px] w-full items-center gap-3 px-4 text-left">
               <span className="flex-1">
                 <span className="block text-[15px] text-muted">Start with</span>
@@ -1455,7 +1455,7 @@ function GoalsStep({ today, goals, form, setForm, savingsCents, hasSavings, savi
       </div>
 
       {goals.length === 0 ? (
-        <div className="rounded-[22px] bg-card px-5 pt-6 pb-5 text-center">
+        <div className="rounded-[24px] bg-card shadow-card px-5 pt-6 pb-5 text-center">
           {/* A small stack of goal cards */}
           <div className="relative mx-auto mb-3 h-24 w-[230px]" aria-hidden="true">
             <span className="absolute inset-x-6 top-0 h-[70px] rounded-2xl opacity-45" style={{ background: 'linear-gradient(140deg,#94d82d,#7aa625)' }} />
@@ -1566,7 +1566,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
         </div>
 
         {/* How it will look on the Recurring page */}
-        <div className="flex items-center gap-3.5 rounded-[22px] bg-card p-4 shadow-[0_14px_28px_-20px_rgba(11,27,69,0.35)]">
+        <div className="flex items-center gap-3.5 rounded-[24px] bg-card p-4 shadow-card">
           <MerchantIcon name={form.name} className="size-[52px] rounded-2xl bg-paper text-[28px]">
             {form.icon}
           </MerchantIcon>
@@ -1585,7 +1585,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
         </div>
 
         <p className={capClass}>{income ? 'Income' : 'Payment'}</p>
-        <div className="overflow-hidden rounded-[20px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <Row label="Name">
             <input
               value={form.name}
@@ -1622,7 +1622,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
         </div>
 
         <p className={capClass}>{income ? 'Paid into & category' : 'Paid from & category'}</p>
-        <div className="overflow-hidden rounded-[20px] bg-card">
+        <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
           <Row label={income ? 'Paid into' : 'Paid from'}>
             <button onClick={() => setPicking('account')} className="flex min-w-0 items-center gap-2 text-base font-semibold">
               {account && <MiniCard account={account} className="h-5 w-[30px] rounded-[5px]" iconClass="size-3" />}
@@ -1658,7 +1658,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
         )}
         {picking === 'account' && (
           <Sheet title={income ? 'Paid into' : 'Paid from'} onClose={close}>
-            <div className="overflow-hidden rounded-[20px] bg-card">
+            <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
               {choices.map((a) => (
                 <button
                   key={a.key}
@@ -1722,7 +1722,7 @@ function PaymentsStep({ today, accounts, categories, payments, form, setForm, on
       />
 
       {shown.length > 0 && (
-        <div className="mt-3 overflow-hidden rounded-[20px] bg-card">
+        <div className="mt-3 overflow-hidden rounded-[24px] bg-card shadow-card">
           {shown.map(({ p, i }) => (
             <PaymentRow key={`${p.name}-${i}`} payment={p} today={today}>
               <RemoveButton label={`Remove ${p.name}`} onClick={() => onRemove(i)} />
@@ -1804,7 +1804,7 @@ function Finish({ accounts, startDay, categories, goals, payments, saveState, sa
           : 'Here’s your setup. Change any of it in Settings.'}
       </p>
       {saveError && <p className="mt-2 rounded-xl bg-loss/10 px-3 py-2 text-sm text-loss">{saveError}</p>}
-      <div className="mt-5 overflow-hidden rounded-[22px] bg-card">
+      <div className="mt-5 overflow-hidden rounded-[24px] bg-card shadow-card">
         {lines.map(([icon, title, sub, right], i) => (
           <div key={i} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cobalt/10 text-cobalt">{icon}</span>
