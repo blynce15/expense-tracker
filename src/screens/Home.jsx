@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Reveal from '../components/Reveal'
 import { useCountUp } from '../lib/countUp'
 import { NavySkeleton } from '../components/Skeleton'
 import BankCard, { cardBackground, MiniCard, TYPE_INFO } from '../components/BankCard'
@@ -175,7 +176,9 @@ export default function Home({ onSeeAccount }) {
         onOpenAccount={setOpenAccountId}
       />
       </div>
-      <BudgetCard budget={data.budget} hidden={hidden} />
+      <Reveal>
+        <BudgetCard budget={data.budget} hidden={hidden} />
+      </Reveal>
       <ComingUp payments={data.upcoming} onPay={setPaying} onOpen={(p) => setOpenPaymentId(p.id)} />
       <Recent data={data} onSelect={setEditing} />
 
@@ -474,11 +477,11 @@ function BudgetCard({ budget, hidden }) {
                 strokeWidth="10"
                 strokeLinecap="round"
                 strokeDasharray={`${leftShare * C} ${C}`}
-                className="stroke-cobalt transition-[stroke-dasharray] duration-700"
+                className="draw-ring stroke-cobalt transition-[stroke-dasharray] duration-700"
               />
               <circle cx="52" cy="52" r={R2} fill="none" strokeWidth="2" className="stroke-line" />
-              <circle cx="52" cy="52" r={R2} fill="none" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${timeShare * C2} ${C2}`} className="stroke-cobalt/55" />
-              <circle cx={52 + R2 * Math.cos(timeShare * 2 * Math.PI)} cy={52 + R2 * Math.sin(timeShare * 2 * Math.PI)} r="3.5" className="fill-cobalt" />
+              <circle cx="52" cy="52" r={R2} fill="none" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${timeShare * C2} ${C2}`} className="draw-ring stroke-cobalt/55" />
+              <circle cx={52 + R2 * Math.cos(timeShare * 2 * Math.PI)} cy={52 + R2 * Math.sin(timeShare * 2 * Math.PI)} r="3.5" className="draw-pop fill-cobalt" />
             </svg>
             <span className="relative text-center leading-none">
               <b className="tabular block font-display text-[21px]">{hidden ? '••' : `${Math.round(leftShare * 100)}%`}</b>
@@ -521,7 +524,7 @@ function BudgetCard({ budget, hidden }) {
           <svg
             ref={chartRef}
             viewBox={`-6 -8 ${W + 12} ${H + 16}`}
-            className="mt-1 w-full cursor-crosshair touch-none overflow-visible select-none"
+            className="draw-wipe mt-1 w-full cursor-crosshair touch-none overflow-visible select-none"
             onPointerDown={read}
             onPointerMove={(e) => (e.buttons || e.pointerType === 'mouse') && read(e)}
             onPointerLeave={() => setDay(null)}

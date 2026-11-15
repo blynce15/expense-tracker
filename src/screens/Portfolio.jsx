@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Reveal from '../components/Reveal'
 import { useCountUp } from '../lib/countUp'
 import { SkeletonBody } from '../components/Skeleton'
 import Segmented from '../components/Segmented'
@@ -166,7 +167,9 @@ export default function Portfolio() {
 
   return (
     <div className="space-y-3.5">
-      <ValueCard portfolio={portfolio} cashCents={cashCents} range={range} onRange={setRange} error={portfolioError} />
+      <Reveal>
+        <ValueCard portfolio={portfolio} cashCents={cashCents} range={range} onRange={setRange} error={portfolioError} />
+      </Reveal>
       {portfolio && (
         <>
           <div className="grid grid-cols-2 gap-2.5">
@@ -191,6 +194,7 @@ export default function Portfolio() {
           )}
 
           <h2 className="px-1 pt-1 h-section">Allocation</h2>
+          <Reveal>
           <Allocation
             groups={groups}
             open={allocOpen}
@@ -201,6 +205,7 @@ export default function Portfolio() {
             rate={rate}
             onCash={(e) => setCashSheet(e ?? 'list')}
           />
+          </Reveal>
 
           <div ref={listRef} className="scroll-mt-20 pt-1">
             <ListSwitch list={list} onChange={setList} portfolio={portfolio} />
@@ -262,7 +267,7 @@ function ValueCard({ portfolio, cashCents, range, onRange, error }) {
           <span className="text-[13px] font-semibold text-muted">{PERIODS.find((p) => p.key === key).label}</span>
         </div>
       )}
-      {points && points.length > 1 && <ValueChart points={points} intraday={key === '1D'} down={down} />}
+      {points && points.length > 1 && <ValueChart key={key} points={points} intraday={key === '1D'} down={down} />}
       <Segmented
         tone="paper"
         size="sm"
@@ -304,7 +309,7 @@ function ValueChart({ points, intraday, down }) {
       onPointerLeave={() => setPicked(null)}
       onPointerCancel={() => setPicked(null)}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-[150px] w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label="Portfolio value over time">
+      <svg viewBox={`0 0 ${W} ${H}`} className="draw-wipe block h-[150px] w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label="Portfolio value over time">
         <defs>
           <linearGradient id="pf-fill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity=".2" />
@@ -395,7 +400,7 @@ function Allocation({ groups, open, onToggle, onOpen, cash, cashCents, rate, onC
   return (
     <section className="rounded-[24px] bg-card shadow-card p-4">
       <div className="flex items-center gap-3.5">
-        <svg viewBox="0 0 160 160" className="size-[150px] shrink-0 overflow-visible" role="img" aria-label="Allocation">
+        <svg viewBox="0 0 160 160" className="draw-zoom size-[150px] shrink-0 overflow-visible" role="img" aria-label="Allocation">
           {groups.map((g) => {
             const len = (g.cents / (total || 1)) * C
             const el = (
@@ -525,7 +530,7 @@ function CashDrop({ entries, totalCents, rate, onEdit }) {
         </button>
       </div>
       {entries.length > 1 && (
-        <div className="mb-2.5 flex h-2 gap-[3px] overflow-hidden rounded-full">
+        <div className="grow-x mb-2.5 flex h-2 gap-[3px] overflow-hidden rounded-full">
           {entries.map((e) => (
             <span key={e.id} style={{ flex: toEuroCents(e.cents, e.currency, rate?.rate) || 0.0001, background: CURRENCY_LOOK[e.currency] }} />
           ))}

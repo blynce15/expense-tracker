@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Reveal from '../components/Reveal'
 import { SkeletonBody, SkeletonHero } from '../components/Skeleton'
 import { BigAmount, NavyPill, NavyTop, Overlap, pct, resetPeriod, useWorthExtras, whole, WORTH_PARTS } from '../components/AnalyticsKit'
 import Icon from '../components/Icon'
@@ -51,13 +52,13 @@ export default function Analytics() {
           </Overlap>
           <Noticing items={noticings(data, category, whole)} />
           <h2 className="mt-6 mb-2.5 px-5 h-section">Explore</h2>
-          <div className="grid grid-cols-2 gap-2.5 px-4">
+          <Reveal className="grid grid-cols-2 gap-2.5 px-4">
             <IncomeTile a={data} />
             <SpendTile a={data} />
             <SaveTile a={data} />
             <RecurringTile a={data} />
             <TimeTile w={w} />
-          </div>
+          </Reveal>
         </>
       )}
     </div>
@@ -100,7 +101,7 @@ function Standing({ w }) {
       </div>
       {values.length > 1 && (
         <>
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 block h-auto w-full overflow-visible" aria-hidden="true">
+          <svg viewBox={`0 0 ${W} ${H}`} className="draw-wipe mt-4 block h-auto w-full overflow-visible" aria-hidden="true">
             <defs>
               <linearGradient id="worth-fill" x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor="#8fb4ff" stopOpacity=".35" />
@@ -119,7 +120,7 @@ function Standing({ w }) {
       )}
       {parts.length > 1 && (
         <>
-          <div className="mt-3 flex h-[7px] gap-[3px]">
+          <div className="grow-x mt-3 flex h-[7px] gap-[3px]">
             {parts.map((p) => (
               <span key={p.key} className="rounded-full" style={{ flex: p.cents / total, background: p.color }} />
             ))}
@@ -220,7 +221,7 @@ function MonthRow({ label, color, value, now, usual, note, chip }) {
       </div>
       <div className="mt-2 flex items-center gap-2.5">
         <div className="relative h-2 flex-1 rounded-full bg-line">
-          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(now / max) * 100}%`, background: color }} />
+          <span className="grow-x absolute inset-y-0 left-0 rounded-full" style={{ width: `${(now / max) * 100}%`, background: color }} />
           {usual !== null && usual > 0 && <span className="absolute -inset-y-1 w-[2.5px] rounded-full bg-ink" style={{ left: `${(usual / max) * 100}%` }} />}
         </div>
         {chip}
@@ -332,7 +333,7 @@ function SpendTile({ a }) {
       toColor="#e8590c"
       glow="#e8590c"
     >
-      <span className="flex h-2 gap-0.5">
+      <span className="grow-x flex h-2 gap-0.5">
         {top.length ? (
           top.map((x, i) => <span key={x.id ?? 'none'} className="rounded-[3px]" style={{ flex: x.cents, background: WHITES[i] }} />)
         ) : (
@@ -360,7 +361,7 @@ function SaveTile({ a }) {
       toColor="#0a6f80"
       glow="#0c8599"
     >
-      <span className="flex h-2 gap-0.5">
+      <span className="grow-x flex h-2 gap-0.5">
         {saved > 0 && <span className="rounded-[3px] bg-white" style={{ flex: saved / income }} />}
         {invested > 0 && <span className="rounded-[3px] bg-[#a5f0f7]" style={{ flex: invested / income }} />}
         {(rest > 0 || saved + invested === 0) && <span className="rounded-[3px] bg-white/20" style={{ flex: rest / income || 1 }} />}
@@ -395,7 +396,7 @@ function TimeTile({ w }) {
       glow="#1f4fe0"
     >
       {months > 0 && (
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full overflow-visible" aria-hidden="true">
+        <svg viewBox={`0 0 ${W} ${H}`} className="draw-wipe block h-auto w-full overflow-visible" aria-hidden="true">
           <path
             d={pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}
             fill="none"
@@ -480,7 +481,7 @@ function IncomeTile({ a }) {
   const step = W / 12
   return (
     <ColourCard to="/analytics/income" icon="moneyIn" title="Income" value={whole(a.totals.income)} sub={sub} from="#5fd38f" toColor="#2b8a3e" glow="#2b8a3e">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} className="draw-rise block h-auto w-full" aria-hidden="true">
         {rows.map((t, i) => {
           if (t.future) return null
           const h = Math.max(2, (t.income / max) * H)

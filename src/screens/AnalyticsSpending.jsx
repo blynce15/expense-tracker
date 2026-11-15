@@ -154,7 +154,7 @@ function Allowance({ a }) {
       <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg width={size} height={size} aria-hidden="true">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={DEEP} strokeOpacity=".15" strokeWidth="10" />
-          <circle
+          <circle className="draw-ring"
             cx={size / 2}
             cy={size / 2}
             r={r}
@@ -166,7 +166,7 @@ function Allowance({ a }) {
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           />
           {a.current && (
-            <circle cx={size / 2 + Math.cos(dotA) * r} cy={size / 2 + Math.sin(dotA) * r} r="4.5" fill="var(--color-card)" stroke={DEEP} strokeWidth="2.5" />
+            <circle className="draw-pop" cx={size / 2 + Math.cos(dotA) * r} cy={size / 2 + Math.sin(dotA) * r} r="4.5" fill="var(--color-card)" stroke={DEEP} strokeWidth="2.5" />
           )}
         </svg>
         <span className="absolute inset-0 grid place-items-center text-center leading-tight">
@@ -286,7 +286,7 @@ function CategoryPie({ a, category }) {
   return (
     <div className={card}>
       <div className="flex items-center gap-3">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0" role="img" aria-label="Spending by category">
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="draw-zoom shrink-0" role="img" aria-label="Spending by category">
           {arcs.map((s) => (
             <path key={s.key} d={s.d} fill={s.color} stroke="var(--color-card)" strokeWidth="2" strokeLinejoin="round" />
           ))}

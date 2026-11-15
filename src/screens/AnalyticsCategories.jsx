@@ -105,7 +105,7 @@ function Ring({ share, dot, size = 108, children }) {
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="12" />
-        <circle
+        <circle className="draw-ring"
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -116,7 +116,7 @@ function Ring({ share, dot, size = 108, children }) {
           strokeDasharray={`${Math.min(1, share) * C} ${C}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-        {dot != null && <circle cx={size / 2 + Math.cos(a) * r} cy={size / 2 + Math.sin(a) * r} r="5" fill="#fff" stroke="rgba(0,0,0,.18)" strokeWidth="2" />}
+        {dot != null && <circle className="draw-pop" cx={size / 2 + Math.cos(a) * r} cy={size / 2 + Math.sin(a) * r} r="5" fill="#fff" stroke="rgba(0,0,0,.18)" strokeWidth="2" />}
       </svg>
       <span className="absolute inset-0 grid place-items-center text-center">{children}</span>
     </div>
@@ -132,7 +132,7 @@ function Donut({ parts, size = 108, children }) {
   let at = 0
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} aria-hidden="true" className="-rotate-90">
+      <svg width={size} height={size} aria-hidden="true" className="draw-zoom -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="14" />
         {parts.map((c, i) => {
           const len = (c / total) * C
@@ -457,7 +457,7 @@ function TwelveMonths({ a, months, usual, color }) {
           </span>
         )}
       </div>
-      <svg viewBox={`0 -12 ${W} ${H + 28}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Spending in this category each month">
+      <svg viewBox={`0 -12 ${W} ${H + 28}`} className="draw-rise mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Spending in this category each month">
         {months.map((m, i) => {
           const x = i * step + (step - bw) / 2
           return (

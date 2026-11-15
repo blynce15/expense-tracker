@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Reveal from '../components/Reveal'
 import { useCountUp } from '../lib/countUp'
 import { NavySkeleton } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
@@ -147,12 +148,14 @@ export default function Savings() {
         className="-mt-[calc(3.5rem+env(safe-area-inset-top))] rounded-b-[34px] px-5 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[88px] text-white"
         style={{ background: HERO }}
       >
-        <TotalHero state={state} />
+        <Reveal>
+          <TotalHero state={state} />
+        </Reveal>
       </div>
 
-      <section className="relative z-10 -mt-[76px] px-4">
+      <Reveal as="section" className="relative z-10 -mt-[76px] px-4">
         <SavedCard flow={flow} />
-      </section>
+      </Reveal>
 
       <div className="flex items-center justify-between px-5 pt-8 pb-3">
         <h2 className="h-section">
@@ -167,13 +170,13 @@ export default function Savings() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 px-4">
+      <Reveal className="grid grid-cols-2 gap-3 px-4">
         {showGeneral && <GeneralTile general={general} onOpen={() => setOpenId(null)} />}
         {active.map((g) => (
           <GoalTile key={g.id} goal={g} onOpen={() => setOpenId(g.id)} />
         ))}
         {active.length === 0 && <NewGoalTile first={goals.length === 0} onClick={() => setEditing('new')} />}
-      </div>
+      </Reveal>
 
       {reachedGoals.length > 0 && (
         <ul className="mt-4 space-y-2.5 px-4">
@@ -229,8 +232,8 @@ function Ring({ ratio, size, stroke, color, track, children, label }) {
             fill="none"
             strokeWidth={stroke}
             strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - shown)}
+            strokeDasharray={`${c * shown} ${c}`}
+            className="draw-ring"
             stroke={color}
           />
         )}
@@ -327,7 +330,7 @@ function SavedCard({ flow }) {
           </span>
         )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H + 20}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money into your savings each month">
+      <svg viewBox={`0 0 ${W} ${H + 20}`} className="draw-rise mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money into your savings each month">
         <line x1="0" x2={W} y1={zero} y2={zero} strokeWidth="1" stroke="var(--color-ink)" strokeOpacity=".12" />
         {flow.map((d, i) => {
           const pos = d.cents >= 0

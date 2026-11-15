@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Reveal from '../components/Reveal'
 import { useCountUp } from '../lib/countUp'
 import { SkeletonBody } from '../components/Skeleton'
 import AmountPad from '../components/AmountPad'
@@ -115,7 +116,9 @@ export default function Pension() {
 
   return (
     <div className="space-y-3.5">
-      <PensionCard fund={fund} summary={s} entries={data.entries} onFund={() => setFundOpen(true)} />
+      <Reveal>
+        <PensionCard fund={fund} summary={s} entries={data.entries} onFund={() => setFundOpen(true)} />
+      </Reveal>
 
       {due ? (
         <button onClick={() => setEditing('new')} className="flex w-full items-center gap-3 rounded-[24px] bg-card p-3 text-left shadow-[inset_0_0_0_1.5px_#ffd79a]">
@@ -289,7 +292,7 @@ export function PensionCard({ fund, summary: s, entries = [], onFund, small = fa
       {!small && months.length > 1 && <PensionChart entries={months} />}
       {s && (
         <div className="relative mt-3.5">
-          <div className="flex h-2 gap-[3px] overflow-hidden rounded-full">
+          <div className="grow-x flex h-2 gap-[3px] overflow-hidden rounded-full">
             <span className="bg-white/85" style={{ flex: s.you || (s.company ? 0 : 1) }} />
             {s.company > 0 && <span className="bg-[#9cc3ff]" style={{ flex: s.company }} />}
             {s.gain > 0 && <span className="bg-[#5eead4]" style={{ flex: s.gain }} />}
@@ -330,7 +333,7 @@ function PensionChart({ entries }) {
   const step = Math.max(1, Math.ceil(entries.length / 6))
   const last = entries.length - 1
   return (
-    <svg viewBox={`0 0 ${W} ${H + 16}`} className="relative mx-[-2px] mt-3.5 mb-0.5 block w-full overflow-visible" role="img" aria-label="Pension value each month">
+    <svg viewBox={`0 0 ${W} ${H + 16}`} className="draw-wipe relative mx-[-2px] mt-3.5 mb-0.5 block w-full overflow-visible" role="img" aria-label="Pension value each month">
       <defs>
         <linearGradient id="pen-fill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".22" />

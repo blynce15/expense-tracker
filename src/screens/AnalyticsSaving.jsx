@@ -141,7 +141,7 @@ function Top({ a }) {
         )}
         {totals.income > 0 && saving.kept >= 0 && year && <NavyPill>of {whole(totals.income)} income</NavyPill>}
       </div>
-      <svg viewBox={`0 0 ${W} ${H + 16}`} className="mt-4 block h-auto w-full overflow-visible" role="img" aria-label="Saved and invested each month">
+      <svg viewBox={`0 0 ${W} ${H + 16}`} className="draw-rise mt-4 block h-auto w-full overflow-visible" role="img" aria-label="Saved and invested each month">
         {rows.map((r, i) => {
           const x = i * step + (step - bw) / 2
           const hs = h(r.saved)

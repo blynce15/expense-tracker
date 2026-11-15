@@ -84,7 +84,7 @@ function Top({ a, pay }) {
         </div>
       </div>
       <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg width={size} height={size} aria-hidden="true">
+        <svg className="draw-zoom" width={size} height={size} aria-hidden="true">
           <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="14" />
             {total > 0 &&
@@ -212,7 +212,7 @@ function NextCard({ p }) {
       <span className="relative shrink-0" style={{ width: size, height: size }}>
         <svg width={size} height={size} aria-hidden="true" className="-rotate-90">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={VIOLET} strokeOpacity=".16" strokeWidth="6" />
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={VIOLET} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${fill * C} ${C}`} />
+          <circle className="draw-ring" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={VIOLET} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${fill * C} ${C}`} />
         </svg>
         <span className="absolute inset-0 grid place-items-center text-center leading-none">
           {days === 0 ? (
@@ -391,7 +391,7 @@ function PaidChart({ a }) {
           {growth > 0 ? '▲' : '▼'} {whole(Math.abs(growth))} a month since {monthShort(first.key)}
         </span>
       )}
-      <svg viewBox={`0 -4 ${W} ${H + 20}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Recurring payments paid each month">
+      <svg viewBox={`0 -4 ${W} ${H + 20}`} className="draw-rise mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Recurring payments paid each month">
         {rows.map((r, i) => (
           <g key={r.key} onClick={() => setPicked(i === picked ? null : i)} className="cursor-pointer">
             <rect x={i * step} y="-4" width={step} height={H + 20} fill="transparent" />

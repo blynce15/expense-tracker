@@ -68,7 +68,7 @@ export default function PutInChart({ wrap = (chart) => chart }) {
           <p className="tabular font-display text-[22px] font-bold">{whole(Math.round(average))}</p>
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money put into investments each month">
+      <svg viewBox={`0 0 ${W} ${H}`} className="draw-rise mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money put into investments each month">
         {months.map((m, i) => {
           const x = i * col + (col - barW) / 2
           const yPortfolio = y(m.portfolio)

@@ -236,21 +236,6 @@ input:autofill {
     opacity: 0;
   }
 }
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-@keyframes ring-fill {
-  from {
-    stroke-dashoffset: var(--ring, 1000);
-  }
-}
-@keyframes grow-y {
-  from {
-    transform: scaleY(0);
-  }
-}
 @keyframes grow-x {
   from {
     transform: scaleX(0);
@@ -296,51 +281,70 @@ input:autofill {
   animation: page-back 400ms var(--ease-sheet);
 }
 
-/* Charts draw themselves once, when they first come on screen (src/components/Reveal.jsx): "pre" holds the
-   empty start, "go" plays. Lines need pathLength="1"; rings set --ring to their full length. */
-.pre .draw-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+/* Charts draw themselves once, when they first come on screen (src/components/Reveal.jsx): inside a box marked
+   "pre" they wait at their empty start, "go" plays them. draw-wipe: a line chart appears left to right;
+   draw-rise: bars rise from the bottom; draw-ring: a ring fills; draw-zoom: a donut or pie eases in;
+   grow-x: a bar grows from the left; draw-pop: a dot appears at the end. */
+@keyframes wipe {
+  from {
+    clip-path: inset(-24px 100% -24px -24px);
+  }
+  to {
+    clip-path: inset(-24px -24px -24px -24px);
+  }
 }
-.pre .draw-fade,
-.pre .draw-pop {
-  opacity: 0;
+@keyframes rise {
+  from {
+    clip-path: inset(100% -24px -24px -24px);
+  }
+  to {
+    clip-path: inset(-24px -24px -24px -24px);
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dasharray: 0 1000;
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+.pre .draw-wipe {
+  clip-path: inset(-24px 100% -24px -24px);
+}
+.pre .draw-rise {
+  clip-path: inset(100% -24px -24px -24px);
 }
 .pre .draw-ring {
-  stroke-dashoffset: var(--ring, 1000) !important;
+  stroke-dasharray: 0 1000;
 }
-.pre .grow-y {
-  transform: scaleY(0);
+.pre .draw-zoom,
+.pre .draw-pop {
+  opacity: 0;
 }
 .pre .grow-x {
   transform: scaleX(0);
 }
-.go .draw-line {
-  stroke-dasharray: 1;
-  animation: draw 1000ms var(--ease-arrive) backwards;
+.go .draw-wipe {
+  animation: wipe 1000ms var(--ease-arrive) backwards;
 }
-.go .draw-fade {
-  animation: fade-in 700ms 350ms var(--ease-arrive) backwards;
-}
-.go .draw-pop {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pop 300ms 800ms var(--ease-arrive) backwards;
+.go .draw-rise {
+  animation: rise 800ms 80ms var(--ease-arrive) backwards;
 }
 .go .draw-ring {
-  animation: ring-fill 1000ms 100ms var(--ease-arrive) backwards;
+  animation: ring-in 1000ms 100ms var(--ease-arrive) backwards;
 }
-.grow-y {
-  transform-origin: bottom;
-  transform-box: fill-box;
+.go .draw-zoom {
+  animation: zoom-in 600ms 80ms var(--ease-arrive) backwards;
+}
+.go .draw-pop {
+  animation: fade-in 300ms 850ms var(--ease-arrive) backwards;
 }
 .grow-x {
   transform-origin: left;
-  transform-box: fill-box;
-}
-.go .grow-y {
-  animation: grow-y 500ms var(--ease-arrive) backwards;
-  animation-delay: calc(var(--i, 0) * 40ms + 100ms);
 }
 .go .grow-x {
   animation: grow-x 700ms 150ms var(--ease-arrive) backwards;

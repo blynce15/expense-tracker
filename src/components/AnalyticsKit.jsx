@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Reveal from './Reveal'
 import { useCountUp } from '../lib/countUp'
 import Segmented from './Segmented'
 import Icon from './Icon'
@@ -68,18 +69,22 @@ export const HERO = 'radial-gradient(120% 90% at 85% 0%, #22408f 0%, #0b1b45 55%
 // (`background` swaps the navy for another colour, e.g. Recurring's violet)
 export function NavyTop({ children, className = '', background = HERO }) {
   return (
-    <div
+    <Reveal
       className={`-mt-[calc(3.5rem+env(safe-area-inset-top))] rounded-b-[34px] px-5 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[92px] text-white ${className}`}
       style={{ background }}
     >
       {children}
-    </div>
+    </Reveal>
   )
 }
 
 // The card that overlaps the navy top's bottom edge
 export function Overlap({ children, className = '' }) {
-  return <section className={`relative z-10 -mt-[76px] px-4 ${className}`}>{children}</section>
+  return (
+    <Reveal as="section" className={`relative z-10 -mt-[76px] px-4 ${className}`}>
+      {children}
+    </Reveal>
+  )
 }
 
 // ‹ November 2026 › and Month | Year, white on navy
@@ -134,7 +139,7 @@ export function NavyPill({ children, tone }) {
 // Numbered section heading: a small dark tile with the number, then the title (and an optional note at the right)
 export function Section({ n, title, right, children }) {
   return (
-    <section className="px-4">
+    <Reveal as="section" className="px-4">
       <div className="mt-6 mb-2.5 flex items-baseline justify-between gap-2 px-1">
         <h2 className="flex items-center gap-2 h-section">
           {n && <span className="grid size-[22px] shrink-0 place-items-center rounded-[7px] bg-ink font-sans text-xs text-paper">{n}</span>}
@@ -143,7 +148,7 @@ export function Section({ n, title, right, children }) {
         {right && <span className="shrink-0 text-[12.5px] text-muted">{right}</span>}
       </div>
       {children}
-    </section>
+    </Reveal>
   )
 }
 

@@ -102,7 +102,7 @@ function Top({ a, s }) {
         )}
       </div>
       {s.total > 0 && (
-        <div className="mt-3.5 flex h-2.5 gap-[3px]">
+        <div className="grow-x mt-3.5 flex h-2.5 gap-[3px]">
           {s.regular > 0 && <span className="rounded-full bg-white" style={{ flex: s.regular }} />}
           {s.extra > 0 && <span className="rounded-full bg-white/40" style={{ flex: s.extra }} />}
         </div>
@@ -151,7 +151,7 @@ function Payday({ a }) {
         <span className="relative shrink-0" style={{ width: size, height: size }}>
           <svg width={size} height={size} aria-hidden="true" className="-rotate-90">
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={GREEN} strokeOpacity=".16" strokeWidth="6" />
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={GREEN} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${fill * C} ${C}`} />
+            <circle className="draw-ring" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={GREEN} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${fill * C} ${C}`} />
           </svg>
           <span className="absolute inset-0 grid place-items-center text-center leading-none">
             {days === 0 ? (
@@ -235,7 +235,7 @@ function Months({ a, s, look }) {
   const p = picked === null ? null : picked
   return (
     <div className={`${card} p-4`}>
-      <svg viewBox={`0 0 ${W} ${H + 16}`} className="block h-auto w-full overflow-visible" role="img" aria-label="Income each month by source">
+      <svg viewBox={`0 0 ${W} ${H + 16}`} className="draw-rise block h-auto w-full overflow-visible" role="img" aria-label="Income each month by source">
         {a.last12.map((k, i) => {
           let y = H
           const future = k > now

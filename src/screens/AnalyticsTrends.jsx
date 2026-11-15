@@ -154,7 +154,7 @@ function Top({ a, w, all, range, onRange, loading }) {
       )}
       {months > 0 && (
         <>
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 block h-auto w-full overflow-visible" aria-hidden="true">
+          <svg viewBox={`0 0 ${W} ${H}`} className="draw-wipe mt-4 block h-auto w-full overflow-visible" aria-hidden="true">
             <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="rgba(255,255,255,.16)" />
             <path d={line} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx={pts.at(-1)[0]} cy={pts.at(-1)[1]} r="5" fill="#fff" />
@@ -192,7 +192,7 @@ function MadeOf({ w }) {
     <div className="rounded-[24px] bg-card p-4 shadow-card">
       <b className="font-display text-[17px]">What it&apos;s made of</b>
       {inBar.length > 0 && (
-        <div className="mt-3 mb-1.5 flex h-3.5 gap-[3px]">
+        <div className="grow-x mt-3 mb-1.5 flex h-3.5 gap-[3px]">
           {inBar.map((p) => (
             <span key={p.key} className="rounded-[5px]" style={{ flex: w.parts[p.key], background: p.color }} />
           ))}
@@ -307,7 +307,7 @@ function InOut({ a }) {
           kept <b className={`tabular ${keptTotal >= 0 ? 'text-gain' : 'text-loss'}`}>{signed(keptTotal)}</b> in 12 months
         </span>
       </div>
-      <svg viewBox={`0 -6 ${W} ${H + 22}`} className="mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money in and out each month">
+      <svg viewBox={`0 -6 ${W} ${H + 22}`} className="draw-rise mt-3 block h-auto w-full overflow-visible" role="img" aria-label="Money in and out each month">
         {rows.map((t, i) => {
           const x = i * step + step * 0.16
           const dim = picked !== null && picked !== i ? 0.35 : t.partial ? 0.55 : 0.9
@@ -401,7 +401,7 @@ function Creep({ a }) {
       </p>
       <svg
         viewBox={`-6 -8 ${W + 12} ${H + 26}`}
-        className="mt-3 block h-auto w-full overflow-visible"
+        className="draw-wipe mt-3 block h-auto w-full overflow-visible"
         role="img"
         aria-label="Spending each month with its trend"
       >
