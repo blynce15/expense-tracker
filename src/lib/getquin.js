@@ -42,6 +42,25 @@ export async function fetchPortfolio(link) {
   return body
 }
 
+// One position's daily price over the last year, in EUR or USD ([[day, price]], oldest first). Kept while the
+// app is open, so opening the same position again draws at once.
+const prices = new Map()
+export function cachedPrices(isin, currency) {
+  return prices.get(`${isin}|${currency}`) ?? null
+}
+export async function fetchPrices(isin, currency) {
+  const key = `${isin}|${currency}`
+  if (prices.has(key)) return prices.get(key)
+  const { data } = await supabase.auth.getSession()
+  const res = await fetch(`/api/getquin?isin=${encodeURIComponent(isin)}&currency=${currency}`, {
+    headers: { authorization: `Bearer ${data.session?.access_token ?? ''}` },
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !Array.isArray(body.prices)) throw new Error(body.error || 'Couldn’t reach getquin.')
+  prices.set(key, body.prices)
+  return body.prices
+}
+
 export function forgetPortfolio() {
   try {
     localStorage.removeItem(CACHE_KEY)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { allocation, periodChange, putInMonths, seriesFor, todayMoves } from '../src/lib/portfolio'
+import { allocation, periodChange, positionView, putInMonths, seriesFor, todayMoves } from '../src/lib/portfolio'
 
 const portfolio = {
   value_cents: 110000,
@@ -106,5 +106,60 @@ describe('money put into investments per month', () => {
   test('without getquin: only the pension', () => {
     const months = putInMonths({ pension: [{ date: '2026-10-31', put_in_cents: 100 }, { date: '2026-11-30', put_in_cents: 150 }], count: 2, today: '2026-11-30' })
     expect(months.map((m) => m.cents)).toEqual([0, 150])
+  })
+})
+
+describe('one position, in the currency it was bought in', () => {
+  // Meta: bought in dollars; getquin's numbers are in euros (value €548,65 for 1 share)
+  const meta = { isin: 'US30303M1027', currency: 'USD', units: 1, value_cents: 54865, invested_cents: 50212, gain_cents: 4653, gain_rate: 0.0927, day_cents: 1645, day_rate: 0.031 }
+  const trades = [
+    { isin: 'US30303M1027', date: '2026-09-28', type: 'dividend', units: 1, price: 0.525, currency: 'USD', cents: 46 },
+    { isin: 'US30303M1027', date: '2026-08-18', type: 'buy', units: 0.4, price: 550, currency: 'USD', cents: 18900 },
+    { isin: 'US30303M1027', date: '2026-05-08', type: 'buy', units: 0.6, price: 600, currency: 'USD', cents: 31312 },
+    { isin: 'OTHER', date: '2026-05-08', type: 'buy', units: 3, price: 10, currency: 'EUR', cents: 3000 },
+  ]
+
+  test('dollars: average from the buys’ own prices, price now = euro price ÷ the rate', () => {
+    const v = positionView(meta, trades, 0.862) // 1 $ = 0,862 €
+    expect(v.currency).toBe('USD')
+    expect(v.avg).toBe(58000) // (0,4 × 550 + 0,6 × 600) ÷ 1 = $580
+    expect(v.price).toBe(Math.round(54865 / 0.862)) // $636,48
+    expect(v.value).toBe(v.price)
+    expect(v.invested).toBe(58000)
+    expect(v.gain).toBe(v.value - 58000)
+    expect(v.rate).toBeCloseTo((v.value - 58000) / 58000)
+    expect(v.dividends).toBe(53) // 1 × $0,525
+    expect(v.buyCount).toBe(2)
+    expect(v.dividendCount).toBe(1)
+    expect(v.euro).toEqual({ value: 54865, gain: 4653, rate: 0.0927 })
+  })
+
+  test('dollars: each trade in dollars, only this position’s', () => {
+    const v = positionView(meta, trades, 0.862)
+    expect(v.rows).toHaveLength(3)
+    expect(v.rows[1]).toMatchObject({ type: 'buy', amount: 22000, each: 55000 })
+    expect(v.rows[0]).toMatchObject({ type: 'dividend', amount: 53, each: 53 })
+  })
+
+  test('today in dollars follows getquin’s day %', () => {
+    const v = positionView(meta, trades, 0.862)
+    expect(v.day).toBe(Math.round(v.value - v.value / 1.031))
+  })
+
+  test('without a dollar rate it stays in euros', () => {
+    const v = positionView(meta, trades, null)
+    expect(v.currency).toBe('EUR')
+    expect(v.value).toBe(54865)
+    expect(v.avg).toBe(50212)
+    expect(v.euro).toBeNull()
+    // a dollar trade's price each in euros = its euro amount ÷ units
+    expect(v.rows[1]).toMatchObject({ amount: 18900, each: 47250 })
+  })
+
+  test('euros: getquin’s numbers, average = invested ÷ units', () => {
+    const etf = { isin: 'IE00B5BMR087', currency: 'EUR', units: 4, value_cents: 286000, invested_cents: 254000, gain_cents: 32000, gain_rate: 0.126, day_cents: 4000, day_rate: 0.014 }
+    const v = positionView(etf, [{ isin: 'IE00B5BMR087', date: '2026-06-26', type: 'buy', units: 4, price: 635, currency: 'EUR', cents: 254000 }], 0.862)
+    expect(v).toMatchObject({ currency: 'EUR', value: 286000, invested: 254000, gain: 32000, avg: 63500, price: 71500, day: 4000, dividends: 0 })
+    expect(v.rows[0]).toMatchObject({ amount: 254000, each: 63500 })
   })
 })

@@ -283,6 +283,10 @@ Done (published 2026-11-15):
   - Left out on purpose: the page behind a sheet does not scale back (it would move the fixed tab bar).
 - Checked in the harness in light and dark: Home, Transactions (+ Filters, details, delete), Analytics and Spending, Savings (+ goal sheet), Investments, Pension, Recurring (+ Paid), Profile. Not yet tried on the owner's iPhone (drag-to-close and Reduce Motion especially).
 
+### 2026-11-29
+Done:
+- Position page redesigned (Investments → Portfolio → tap a position; owner chose a mix of mockups .harness/position-mockups.html, final .harness/position-final.html without its footer; spec docs/superpowers/specs/2026-11-29-position-page-design.md). Top card: logo, name, "Stock · META · since 8 May", USD/EUR tag, value (counts up), gain since you bought, a read-out line, then the price chart (src/components/PositionChart.jsx): the position's daily price for a year from getquin (getTimeSeries(isin, period "year", currency), unofficial; api/getquin.js ?isin=…&currency=EUR|USD, login required), ending at today's price; buys as rings on the line (size = money), a lane with a bar per buy and green dots for dividends, dashed orange average price, drag to read a day, touch a ring to read a buy; 1M · 6M · 1Y. Then six tiles (Shares, Share of portfolio + rank, You paid per share, Price now ± vs average, Today, Dividends) and Activity as a timeline (year labels, 7 then Show all). A position bought in dollars shows in dollars on this page only (positionView in src/lib/portfolio.js, tested): average = the buys' own dollar prices, price now = getquin's euro price ÷ the ECB rate, plus an "In euros" row with getquin's euro value and gain; without a dollar rate it falls back to euros. Found: getquin's position `price` is in euros (the old page labelled it $). Prices are kept while the app is open (fetchPrices in src/lib/getquin.js). Harness: real prices in .harness/prices.js (Meta, Bitcoin, S&P 500 ETF), ?pricefail.
+
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).
 - Later: CSV export.

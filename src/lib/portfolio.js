@@ -104,3 +104,54 @@ export function putInMonths({ portfolio, since, own = [], pension = [], count = 
     return { key, portfolio: p, pension: q, cents: p + q, partial: key === thisMonth, fromGetquin: !!sinceMonth && key < sinceMonth }
   })
 }
+
+// One position's page: its numbers in the currency it was bought in. A dollar position (and a known dollar
+// rate, euros per dollar) shows in dollars: the average paid from the buys' own dollar prices, today's price
+// = getquin's euro price ÷ the rate. Everything else stays in getquin's euros. All amounts in cents.
+// trades = the portfolio's activity (every trade, newest first); this keeps the position's own.
+export function positionView(p, trades = [], eurPerUsd = null) {
+  const own = trades.filter((t) => t.isin && t.isin === p.isin)
+  const units = p.units ?? 0
+  const buys = own.filter((t) => t.type === 'buy' && t.units > 0)
+  const boughtUnits = buys.reduce((s, t) => s + t.units, 0)
+  const usd = p.currency === 'USD' && eurPerUsd > 0 && boughtUnits > 0 && units > 0
+  const count = (type) => own.filter((t) => t.type === type).length
+  const base = { currency: usd ? 'USD' : 'EUR', units, buyCount: count('buy'), dividendCount: count('dividend'), dayRate: p.day_rate ?? null }
+
+  if (!usd) {
+    const priceEach = (t) => (!t.units ? null : t.currency === 'EUR' ? Math.round(t.price * 100) : Math.round(t.cents / t.units))
+    return {
+      ...base,
+      value: p.value_cents,
+      invested: p.invested_cents,
+      gain: p.gain_cents,
+      rate: p.gain_rate,
+      avg: units ? Math.round(p.invested_cents / units) : null,
+      price: units ? Math.round(p.value_cents / units) : null,
+      day: p.day_cents ?? 0,
+      dividends: own.filter((t) => t.type === 'dividend').reduce((s, t) => s + t.cents, 0),
+      rows: own.map((t) => ({ ...t, amount: t.cents, each: priceEach(t) })),
+      euro: null,
+    }
+  }
+
+  const avg = buys.reduce((s, t) => s + t.units * t.price, 0) / boughtUnits // dollars a share
+  const price = p.value_cents / units / eurPerUsd // cents a share
+  const value = Math.round(price * units)
+  const invested = Math.round(avg * 100 * units)
+  const rate = p.day_rate ?? 0
+  const dollars = (t) => Math.round((t.units ? t.units * t.price : t.price) * 100)
+  return {
+    ...base,
+    value,
+    invested,
+    gain: value - invested,
+    rate: invested ? (value - invested) / invested : 0,
+    avg: Math.round(avg * 100),
+    price: Math.round(price),
+    day: Math.round(value - value / (1 + rate)),
+    dividends: own.filter((t) => t.type === 'dividend').reduce((s, t) => s + dollars(t), 0),
+    rows: own.map((t) => ({ ...t, amount: dollars(t), each: t.units ? Math.round(t.price * 100) : null })),
+    euro: { value: p.value_cents, gain: p.gain_cents, rate: p.gain_rate },
+  }
+}

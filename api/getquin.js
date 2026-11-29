@@ -5,6 +5,7 @@
 // and its trades from getquin's data service; if getquin changes either, the app falls back to what it
 // tracks itself.
 // GET /api/getquin?url=<share link> with the user's login token (only signed-in users can use it).
+// GET /api/getquin?isin=<isin>&currency=EUR|USD: one position's daily price over the last year (its page).
 //
 // Needs these Vercel settings: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (only to check the login;
 // the secret key isn't needed here).
@@ -252,6 +253,26 @@ async function tradesInEuros(code, currencies, instruments) {
   }
 }
 
+// One position's daily price over the last year (getquin's getTimeSeries, in euros or dollars): the chart on
+// its page. [['2026-11-27', 628.96], …], oldest first.
+async function priceSeries(isin, currency) {
+  const res = await fetch('https://api-gql-v2.getquin.com/', {
+    method: 'POST',
+    headers: GQL_HEADERS,
+    body: JSON.stringify({
+      query: `query($isin: String!, $period: String!, $currency: String!) { t: getTimeSeries(isin: $isin, period: $period, currency: $currency) { values { value timestamp } } }`,
+      variables: { isin, period: 'year', currency },
+    }),
+  })
+  const body = await res.json()
+  const values = body?.data?.t?.values
+  if (!values) throw new Error(body?.errors?.[0]?.message || `getquin answered ${res.status}.`)
+  return values
+    .filter((v) => Number.isFinite(v.value))
+    .sort((x, y) => (x.timestamp < y.timestamp ? -1 : 1))
+    .map((v) => [v.timestamp.slice(0, 10), v.value])
+}
+
 export default async function handler(req, res) {
   if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_PUBLISHABLE_KEY) return res.status(500).json({ error: 'Not set up in Vercel.' })
 
@@ -259,6 +280,20 @@ export default async function handler(req, res) {
   const db = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
   const { data: auth, error: authError } = token ? await db.auth.getUser(token) : { data: null }
   if (authError || !auth?.user) return res.status(401).json({ error: 'Please sign in again.' })
+
+  // GET /api/getquin?isin=US30303M1027&currency=USD → { prices } (one position's page)
+  if (req.query.isin) {
+    const isin = String(req.query.isin)
+    const currency = String(req.query.currency || 'EUR')
+    if (!/^[A-Z0-9.-]{2,20}$/.test(isin) || !['EUR', 'USD'].includes(currency)) return res.status(400).json({ error: 'Unknown position.' })
+    try {
+      const prices = await priceSeries(isin, currency)
+      res.setHeader('cache-control', 'private, max-age=3600')
+      return res.status(200).json({ prices })
+    } catch (e) {
+      return res.status(502).json({ error: e.message || 'Couldn’t read getquin.' })
+    }
+  }
 
   let link
   try {

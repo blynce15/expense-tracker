@@ -7,11 +7,12 @@ import { FullEmpty } from '../components/EmptyLynx'
 import FullPage from '../components/FullPage'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
+import PositionChart from '../components/PositionChart'
 import { todayISO } from '../lib/dates'
 import { cachedUsdRate, cashEntries, cashTotal, CURRENCIES, fetchUsdRate, formatIn, toEuroCents, updatedText, withAmount } from '../lib/cash'
-import { cachedPortfolio, cleanGetquinLink, fetchPortfolio, forgetPortfolio } from '../lib/getquin'
+import { cachedPortfolio, cachedPrices, cleanGetquinLink, fetchPortfolio, fetchPrices, forgetPortfolio } from '../lib/getquin'
 import { centsToPad, formatCents, formatTyping, PAD_KEYS, parseToCents, pressKey } from '../lib/money'
-import { allocation, lisbonDay, periodChange, PERIODS, seriesFor, todayMoves } from '../lib/portfolio'
+import { allocation, lisbonDay, periodChange, PERIODS, positionView, seriesFor, todayMoves } from '../lib/portfolio'
 import { fetchProfile, saveBrokerCash, saveGetquinLink } from '../lib/profile'
 
 // Investments → Portfolio: the getquin portfolio (read through api/getquin.js each time the page opens) and
@@ -218,7 +219,7 @@ export default function Portfolio() {
       {page?.kind === 'all' && (
         <AllPage list={page.list} portfolio={portfolio} onClose={() => setPage(null)} onOpen={(p) => setPage({ kind: 'position', position: p, back: page })} />
       )}
-      {page?.kind === 'position' && <PositionPage position={page.position} portfolio={portfolio} total={portfolio.value_cents + cashCents} onClose={() => setPage(page.back ?? null)} />}
+      {page?.kind === 'position' && <PositionPage position={page.position} portfolio={portfolio} total={portfolio.value_cents + cashCents} eurPerUsd={rate?.rate} onClose={() => setPage(page.back ?? null)} />}
 
       {cashSheet === 'list' && <CashListSheet entries={cash} totalCents={cashCents} rate={rate} onClose={() => setCashSheet(null)} onOpen={setCashSheet} />}
       {cashSheet && cashSheet !== 'list' && (
@@ -800,66 +801,160 @@ function AllPage({ list, portfolio, onClose, onOpen }) {
   )
 }
 
-function PositionPage({ position: p, portfolio, total, onClose }) {
-  const trades = (portfolio.activity ?? []).filter((t) => t.isin && t.isin === p.isin)
+// One position: price chart with your buys, six facts, and its activity as a timeline. A position bought in
+// dollars shows in dollars here (positionView); the rest of the portfolio stays in euros.
+const ORDINAL = ['biggest', '2nd biggest', '3rd biggest']
+function PositionPage({ position: p, portfolio, total, eurPerUsd, onClose }) {
+  const view = useMemo(() => positionView(p, portfolio.activity ?? [], eurPerUsd), [p, portfolio, eurPerUsd])
+  const [prices, setPrices] = useState(() => (p.isin ? (cachedPrices(p.isin, view.currency) ?? undefined) : null))
+  const [failed, setFailed] = useState(!p.isin)
+  useEffect(() => {
+    if (!p.isin) return
+    let live = true
+    fetchPrices(p.isin, view.currency)
+      .then((list) => live && setPrices(list))
+      .catch(() => live && setFailed(true))
+    return () => {
+      live = false
+    }
+  }, [p.isin, view.currency])
+
+  const cur = view.currency
+  const money = (cents) => formatIn(cents, cur)
+  const plus = (cents) => `${cents < 0 ? '−' : '+'}${money(Math.abs(cents))}`
   const kind = KIND_ONE[p.kind] ?? (p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : null)
-  const avg = p.units ? p.invested_cents / p.units / 100 : null
-  const facts = [
-    ['Units', p.units != null ? number(p.units, 5) : '—'],
-    ['Share of portfolio', total ? `${((p.value_cents / total) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })}%` : '—'],
-    ['Average buy price', avg ? inCurrency(avg, 'EUR') : '—'],
-    ['Price now', p.price != null ? inCurrency(p.price, p.currency) : '—'],
-    ['Invested', formatCents(p.invested_cents)],
-    ['Realized', p.realized_cents ? signed(p.realized_cents, true) : '—'],
+  const rank = [...portfolio.positions].sort((a, b) => b.value_cents - a.value_cents).findIndex((x) => x === p || (x.isin && x.isin === p.isin))
+  const shown = useCountUp(view.value, `position-${p.isin}-${cur}`)
+  const [whole, decimals] = money(shown ?? view.value).split(',')
+  const vsAvg = view.avg ? view.price / view.avg - 1 : null
+  const tiles = [
+    [p.kind === 'crypto' ? 'Units' : 'Shares', number(view.units), `from ${view.buyCount} ${view.buyCount === 1 ? 'buy' : 'buys'}`],
+    ['Share of portfolio', total ? `${((p.value_cents / total) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })}%` : '—', rank >= 0 ? (ORDINAL[rank] ?? `${rank + 1}th biggest`) : ''],
+    [p.kind === 'crypto' ? 'You paid per unit' : 'You paid per share', view.avg != null ? money(view.avg) : '—', 'on average'],
+    ['Price now', view.price != null ? money(view.price) : '—', vsAvg != null ? `${percent(vsAvg)} vs your average` : '', vsAvg != null && (vsAvg < 0 ? 'text-loss' : 'text-gain')],
+    ['Today', view.dayRate != null ? plus(view.day) : '—', view.dayRate != null ? percent(view.dayRate) : '', null, view.dayRate == null ? '' : view.day < 0 ? 'text-loss' : 'text-gain'],
+    ['Dividends', view.dividends ? plus(view.dividends) : '—', view.dividendCount ? `${view.dividendCount} ${view.dividendCount === 1 ? 'payment' : 'payments'}` : 'none yet', null, view.dividends ? 'text-gain' : ''],
   ]
+
   return (
-    <FullPage title={p.ticker || shortName(p.name)} onClose={onClose}>
-      <section className="rounded-[24px] bg-card shadow-card p-4">
-        <div className="flex items-center gap-3">
-          <Logo item={p} />
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold">{shortName(p.name)}</p>
-            <p className="text-[13px] font-semibold text-muted">{[kind, p.opened && `since ${dayLabel(p.opened)}`].filter(Boolean).join(' · ')}</p>
+    <FullPage title={shortName(p.name) || p.ticker} onClose={onClose}>
+      <Reveal as="section" className="rounded-[24px] bg-card shadow-card">
+        <div className="px-4 pt-4 pb-3.5">
+          <div className="flex items-center gap-3">
+            <Logo item={p} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-bold">{shortName(p.name)}</p>
+              <p className="truncate text-[13px] font-semibold text-muted">
+                {[kind, p.ticker, p.opened && `since ${dayLabel(p.opened)}`].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <span className="self-start rounded-lg bg-bubble px-2 py-1 text-[11.5px] font-extrabold tracking-wide text-cobalt">{cur}</span>
           </div>
-        </div>
-        <p className="tabular mt-3 font-display text-[40px] leading-none font-bold tracking-tight">
-          {formatCents(p.value_cents).split(',')[0]}
-          <span className="text-[21px] text-muted/60">,{formatCents(p.value_cents).split(',')[1]}</span>
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className={`tabular rounded-full px-2.5 py-1 text-[13px] font-extrabold ${p.gain_cents < 0 ? 'bg-loss/10 text-loss' : 'bg-gain/12 text-gain'}`}>
-            {arrow(p.gain_cents)} {signed(p.gain_cents, true)} · {percent(p.gain_rate)}
-          </span>
-          <span className="text-[13px] font-semibold text-muted">all time</span>
-          {p.day_rate != null && (
-            <span className={`tabular ml-auto rounded-full px-2.5 py-1 text-[13px] font-extrabold ${p.day_rate < 0 ? 'bg-loss/10 text-loss' : 'bg-gain/12 text-gain'}`}>
-              {percent(p.day_rate)} today
+          <p className="tabular mt-4 font-display leading-none font-bold">
+            <span className="text-[42px] tracking-tight">{whole}</span>
+            <span className="text-[22px] text-muted/50">,{decimals}</span>
+          </p>
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className={`tabular rounded-full px-2.5 py-1 text-[13px] font-extrabold ${view.gain < 0 ? 'bg-loss/10 text-loss' : 'bg-gain/12 text-gain'}`}>
+              {arrow(view.gain)} {plus(view.gain)} · {percent(view.rate)}
             </span>
-          )}
+            <span className="text-[13px] font-semibold text-muted">since you bought</span>
+          </div>
+          <PositionChart view={view} prices={prices} failed={failed} />
         </div>
-      </section>
+        {view.euro && (
+          <div className="flex items-center gap-2.5 border-t border-line px-4 py-3">
+            <span className="grid size-7 place-items-center rounded-full bg-paper text-[13px] font-extrabold text-muted">€</span>
+            <span className="flex-1 text-[13px] font-semibold text-muted">In euros</span>
+            <span className="tabular text-sm font-bold">
+              {formatCents(view.euro.value)}{' '}
+              <span className={`font-extrabold ${view.euro.gain < 0 ? 'text-loss' : 'text-gain'}`}>· {signed(view.euro.gain, true)}</span>
+            </span>
+          </div>
+        )}
+      </Reveal>
+
       <section className="grid grid-cols-2 overflow-hidden rounded-[24px] bg-card shadow-card">
-        {facts.map(([label, value], i) => (
-          <div key={label} className={`px-3.5 py-3 ${i % 2 ? '' : 'border-r border-line'} ${i > 1 ? 'border-t border-line' : ''}`}>
+        {tiles.map(([label, value, note, noteClass, valueClass], i) => (
+          <div key={label} className={`min-w-0 px-3.5 py-3 ${i % 2 ? '' : 'border-r border-line'} ${i > 1 ? 'border-t border-line' : ''}`}>
             <p className="text-[12.5px] font-semibold text-muted">{label}</p>
-            <p className="tabular font-display text-base font-bold">{value}</p>
+            <p className={`tabular truncate font-display text-[17px] font-bold ${valueClass ?? ''}`}>{value}</p>
+            {note && <p className={`truncate text-xs font-semibold ${noteClass || 'text-muted/70'}`}>{note}</p>}
           </div>
         ))}
       </section>
-      {trades.length > 0 && (
+
+      {view.rows.length > 0 && (
         <>
           <div className="flex items-baseline justify-between px-1 pt-1">
-            <h3 className="h-section">Trades</h3>
-            <span className="text-[13px] font-semibold text-muted">{trades.length}</span>
+            <h3 className="h-section">Activity</h3>
+            <span className="text-[13px] font-semibold text-muted">
+              {view.buyCount} {view.buyCount === 1 ? 'buy' : 'buys'}
+              {view.dividendCount ? ` · ${view.dividendCount} ${view.dividendCount === 1 ? 'dividend' : 'dividends'}` : ''}
+            </span>
           </div>
-          <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
-            {trades.map((t, i) => (
-              <ActivityRow key={i} trade={t} withDate />
-            ))}
-          </div>
+          <Timeline rows={view.rows} money={money} crypto={p.kind === 'crypto'} ticker={p.ticker} />
         </>
       )}
     </FullPage>
+  )
+}
+
+// The position's trades, newest first, on a rail; year labels; 7 shown, then "Show all"
+const RAIL = {
+  buy: { word: 'Bought', dot: 'border-[3px] border-cobalt bg-card', halo: 'var(--color-bubble)' },
+  sell: { word: 'Sold', dot: 'border-[3px] border-warn bg-card', halo: 'var(--color-warn-bg)' },
+  reward: { word: 'Reward', dot: 'bg-violet', halo: 'color-mix(in srgb, var(--color-violet) 16%, transparent)' },
+  dividend: { word: 'Dividend', dot: 'bg-gain', halo: 'color-mix(in srgb, var(--color-gain) 15%, transparent)' },
+}
+function Timeline({ rows, money, crypto, ticker }) {
+  const [all, setAll] = useState(false)
+  const list = all ? rows : rows.slice(0, 7)
+  const thisYear = todayISO().slice(0, 4)
+  let year = thisYear
+  return (
+    <div className="overflow-hidden rounded-[24px] bg-card shadow-card">
+      <div className="px-4 py-1.5">
+        {list.map((t, i) => {
+          const k = RAIL[t.type] ?? RAIL.buy
+          const y = t.date.slice(0, 4)
+          const newYear = y !== year
+          year = y
+          const words = crypto ? ticker : t.units === 1 ? 'share' : 'shares'
+          const title = t.type === 'dividend' ? 'Dividend' : `${k.word} ${number(t.units, 5)} ${words}`
+          const detail = t.type === 'dividend' ? (t.each != null ? `${money(t.each)} a share` : '') : t.each != null ? `${money(t.each)} each` : ''
+          const first = all && i === list.length - 1 && t.type === 'buy'
+          return (
+            <div key={`${t.date}-${i}`}>
+              {newYear && <p className="pt-2.5 pb-0.5 pl-6 text-[11.5px] font-extrabold tracking-[0.08em] text-muted/70">{y}</p>}
+              <div className="flex gap-3 py-2.5">
+                <div className="flex w-3 flex-col items-center">
+                  <span className={`mt-1 size-3 shrink-0 rounded-full ${k.dot}`} style={{ boxShadow: `0 0 0 3px ${k.halo}` }} />
+                  {i < list.length - 1 && <span className="-mb-3.5 mt-1 w-0.5 flex-1 bg-line" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-semibold">{title}</p>
+                  <p className="tabular truncate text-[13px] font-semibold text-muted">
+                    {MONTH(t.date)}
+                    {detail && ` · ${detail}`}
+                    {first && ' · first buy'}
+                  </p>
+                </div>
+                <p className={`tabular shrink-0 font-display text-[15px] font-bold ${t.type === 'buy' ? '' : t.type === 'sell' ? 'text-warn' : 'text-gain'}`}>
+                  {t.type === 'buy' ? '' : '+'}
+                  {money(t.amount)}
+                </p>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {rows.length > 7 && (
+        <button onClick={() => setAll((a) => !a)} className="w-full border-t border-line py-3 text-sm font-bold text-cobalt">
+          {all ? 'Show less' : `Show all ${rows.length}`}
+        </button>
+      )}
+    </div>
   )
 }
 
