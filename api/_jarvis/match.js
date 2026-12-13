@@ -44,6 +44,6 @@ export function toCents(amount) {
   } else {
     cents = parseToCents(amount)
   }
-  if (!cents || cents > MAX_CENTS) return { error: AMOUNT_ERROR }
+  if (!cents || cents < 1 || cents > MAX_CENTS) return { error: AMOUNT_ERROR }
   return { cents }
 }
