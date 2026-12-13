@@ -19,7 +19,7 @@ export async function saveProposal(db, proposal) {
     .insert({
       kind: proposal.kind,
       target_id: proposal.target_id ?? null,
-      payload: proposal.payload,
+      payload: proposal.payload ?? {},
       snapshot: proposal.snapshot ?? null,
       preview: proposal.preview,
     })
@@ -30,14 +30,27 @@ export async function saveProposal(db, proposal) {
 }
 
 async function setStatus(db, id, status) {
-  await db.from('pending_changes').update({ status }).eq('id', id)
+  const { error } = await db.from('pending_changes').update({ status }).eq('id', id)
+  return error ? error.message : null
+}
+
+// Only touch the row if it is still exactly as it was when proposed (null and missing count as equal).
+function guarded(q, snapshot) {
+  let out = q
+  for (const f of FIELDS) {
+    const v = snapshot?.[f] ?? null
+    out = v === null ? out.is(f, null) : out.eq(f, v)
+  }
+  return out
 }
 
 async function whyNotPending(db, id) {
-  const { data } = await db.from('pending_changes').select('status, expires_at').eq('id', id).maybeSingle()
+  const { data, error } = await db.from('pending_changes').select('status, expires_at').eq('id', id).maybeSingle()
+  if (error) return "Couldn't check that proposal; try again."
   if (!data) return 'No such proposal.'
   if (data.status === 'done') return 'Already saved.'
   if (data.status === 'cancelled') return 'That proposal was cancelled.'
+  if (new Date(data.expires_at) > new Date()) return 'That proposal is still being saved; try again in a moment.'
   return 'That proposal expired; ask again.'
 }
 
@@ -64,8 +77,8 @@ export async function confirmChange(db, id, today) {
     return message
   }
   const release = async (message) => {
-    await setStatus(db, id, 'pending')
-    return `Couldn't save: ${message}`
+    const failed = await setStatus(db, id, 'pending')
+    return `Couldn't save: ${message}${failed ? ` (and the proposal could not be reopened: ${failed})` : ''}`
   }
 
   try {
@@ -92,10 +105,16 @@ export async function confirmChange(db, id, today) {
     if (problem) return cancel(problem)
 
     let res
-    if (p.kind === 'add') res = await db.from('transactions').insert(after)
-    else if (p.kind === 'edit') res = await db.from('transactions').update(after).eq('id', p.target_id)
-    else if (p.kind === 'delete') res = await db.from('transactions').delete().eq('id', p.target_id)
-    else
+    if (p.kind === 'add') {
+      // the proposal's id doubles as the transaction id, so a retry can never save it twice
+      res = await db.from('transactions').insert({ ...after, id: p.id })
+      if (res.error?.code === '23505') res = { error: null }
+    } else if (p.kind === 'edit' || p.kind === 'delete') {
+      const base = db.from('transactions')
+      const q = p.kind === 'edit' ? base.update(after) : base.delete()
+      res = await guarded(q.eq('id', p.target_id), p.snapshot).select('id')
+      if (!res.error && !res.data?.length) return cancel(changedTx)
+    } else
       res = await db.rpc('record_recurring_payment', {
         p_payment_id: entry.id,
         p_due: p.snapshot.next_due,

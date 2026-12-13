@@ -19,20 +19,25 @@ function fakeDb(tables, opts = {}) {
         if (opts.fail?.[failKey]) return { data: null, error: { message: opts.fail[failKey] } }
         const rows = (tables[table] ??= [])
         const match = (r) =>
-          st.filters.every(([k, col, v]) => (k === 'eq' ? r[col] === v : k === 'gt' ? r[col] > v : k === 'lt' ? r[col] < v : true))
+          st.filters.every(([k, col, v]) => (k === 'eq' ? r[col] === v : k === 'gt' ? r[col] > v : k === 'lt' ? r[col] < v : k === 'is' ? (r[col] ?? null) === v : true))
         if (st.op === 'insert') {
+          if (table === 'pending_changes' && st.values.payload == null) return { data: null, error: { message: 'null value in column payload' } }
+          if (st.values.id && rows.some((r) => r.id === st.values.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } }
           const row = { id: `new-${rows.length}`, ...st.values }
           rows.push(row)
           return { data: [row], error: null }
         }
         if (st.op === 'update') {
-          const hit = rows.filter(match)
+          if (opts.failClaim && table === 'pending_changes' && st.values.status === 'done') return { data: [], error: null }
+          const hit = opts.zeroRows && table === 'transactions' ? [] : rows.filter(match)
           hit.forEach((r) => Object.assign(r, st.values))
           return { data: st.returning ? hit : null, error: null }
         }
         if (st.op === 'delete') {
+          if (opts.zeroRows && table === 'transactions') return { data: [], error: null }
+          const gone = rows.filter(match)
           tables[table] = rows.filter((r) => !match(r))
-          return { data: null, error: null }
+          return { data: gone, error: null }
         }
         return { data: rows.filter(match), error: null }
       }
@@ -43,6 +48,7 @@ function fakeDb(tables, opts = {}) {
         delete() { st.op = 'delete'; return b },
         eq(c, v) { st.filters.push(['eq', c, v]); return b },
         gt(c, v) { st.filters.push(['gt', c, v]); return b },
+        is(c, v) { st.filters.push(['is', c, v]); return b },
         lt(c, v) { st.filters.push(['lt', c, v]); return b },
         single() { const r = run(); return Promise.resolve(r.error ? r : { data: r.data[0] ?? null, error: r.data[0] ? null : { message: 'no row' } }) },
         maybeSingle() { const r = run(); return Promise.resolve(r.error ? r : { data: r.data[0] ?? null, error: null }) },
@@ -130,6 +136,34 @@ describe('confirmChange', () => {
     expect(await confirmChange(db2, 'p1', '2026-12-13')).toMatch(/changed in the app/)
   })
 
+  it('0 rows affected on update or delete cancels instead of saying Saved', async () => {
+    const current = { id: 't1', ...row }
+    // row exists and matches the snapshot at the read, but the guarded write finds nothing
+    for (const kind of ['edit', 'delete']) {
+      const db = fakeDb(
+        { pending_changes: [pending({ kind, target_id: 't1', payload: kind === 'edit' ? { ...row, amount_cents: 2000 } : null, snapshot: current })], transactions: [current] },
+        { zeroRows: true },
+      )
+      const msg = await confirmChange(db, 'p1', '2026-12-13')
+      expect(msg).toBe('That transaction changed in the app since; nothing was saved.')
+      expect(db.tables.pending_changes[0].status).toBe('cancelled')
+    }
+  })
+
+  it('an add is saved with the proposal id; a duplicate-key retry counts as saved', async () => {
+    const db = fakeDb({ pending_changes: [pending({})], transactions: [{ id: 'p1', ...row }] })
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatch(/^Saved\./)
+    expect(db.tables.transactions).toHaveLength(1)
+    const db2 = fakeDb({ pending_changes: [pending({})], transactions: [] })
+    await confirmChange(db2, 'p1', '2026-12-13')
+    expect(db2.tables.transactions[0].id).toBe('p1')
+  })
+
+  it('a pending, unexpired proposal that cannot be claimed is still being saved', async () => {
+    const db = fakeDb({ pending_changes: [pending({})] }, { failClaim: true })
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toBe('That proposal is still being saved; try again in a moment.')
+  })
+
   it('puts the proposal back to pending when the save fails', async () => {
     const db = fakeDb({ pending_changes: [pending({})], transactions: [] }, { fail: { 'transactions.insert': 'boom' } })
     expect(await confirmChange(db, 'p1', '2026-12-13')).toBe("Couldn't save: boom")
@@ -167,6 +201,12 @@ describe('confirmChange', () => {
 })
 
 describe('saveProposal / cancelChange', () => {
+  it('stores a delete proposal (null payload becomes {})', async () => {
+    const db = fakeDb({ pending_changes: [] })
+    const r = await saveProposal(db, { kind: 'delete', target_id: 't1', payload: null, snapshot: { id: 't1' }, preview: 'Delete' })
+    expect(r.id).toBeTruthy()
+    expect(db.tables.pending_changes[0].payload).toEqual({})
+  })
   it('purges old rows and inserts the proposal', async () => {
     const db = fakeDb({ pending_changes: [] })
     const r = await saveProposal(db, { kind: 'add', target_id: null, payload: row, snapshot: null, preview: 'Add expense' })
