@@ -4,6 +4,7 @@
 //
 // Needs these Vercel settings: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (no secret key here).
 
+import './_jarvis/tz.js'
 import { createClient } from '@supabase/supabase-js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
@@ -13,13 +14,23 @@ import { lisbonToday } from './_jarvis/today.js'
 import {
   getOverview, listAccounts, listCategories, listGoals, listRecurring, findTransactions, spendingSummary,
 } from './_jarvis/read.js'
+import { getNetWorth, getPortfolio, getBrokerCash, getPension, getGoal, getAnalytics, ANALYTICS_TOPICS } from './_jarvis/read-more.js'
+import { loadExtras } from './_jarvis/extras.js'
+import { proposeIn } from './_jarvis/areas/index.js'
 import { proposeAdd, proposeEdit, proposeDelete, proposePayRecurring } from './_jarvis/propose.js'
 import { saveProposal, confirmChange, cancelChange } from './_jarvis/confirm.js'
 
 const INSTRUCTIONS =
   'LynxOS is the owner\'s personal expense tracker (euros only). Read tools show accounts, categories, savings goals, ' +
   'recurring payments, transactions and summaries. To change anything, call a propose_* tool, show its preview to the owner exactly ' +
-  'as written, wait for their explicit yes, and only then call confirm_change with the proposal id. Never confirm on your own.'
+  'as written, wait for their explicit yes, and only then call confirm_change with the proposal id. Never confirm on your own. ' +
+  'Also readable: net worth, the getquin portfolio, broker cash, the pension, one savings goal and the Analytics pages. ' +
+  'Changeable through proposals: transactions, savings goals (create, edit, add money, take out, move), recurring payments, pension updates, broker cash, accounts (create, rename, recolour, starting balance) and categories. ' +
+  'APP ONLY (refuse and name the screen): deleting an account (Profile → Accounts & cards → the account → Delete), archiving an account (Profile → Accounts & cards → the account → Archive), ' +
+  'changing an account\'s type (Profile → Accounts & cards → the account), deleting a goal (Savings → the goal → pencil → Delete goal), ' +
+  'deleting a pension entry (Investments → Pension → History), setting up or removing the pension fund, settings (budget day, default account, profile, appearance, notifications, app lock, getquin link: Profile), ' +
+  'and Delete all data (Profile → Delete all data). ' +
+  'If something isn\'t visible (getquin not linked or unreachable, no pension set up), say so. Never offer a goal, category, account or transaction as a stand-in for something else.'
 
 const TX_FIELDS = 'id, type, amount_cents, date, account_id, to_account_id, category_id, note, goal_id'
 
@@ -145,6 +156,132 @@ function buildServer(db) {
       goal: fields.goal,
     },
     (a, ctx) => proposePayRecurring(a, ctx),
+  )
+
+  // ---------- the rest of the app: reading ----------
+  read('get_net_worth', 'Net worth: accounts, savings, investments (getquin + broker cash) and pension, with the change over the last 12 months or all time. Says so when getquin is not linked or unreachable.', {
+    range: z.enum(['12m', 'all']).optional().describe('"12m" (default) or "all" for every month since the first transaction'),
+  }, async (a, ctx) => getNetWorth(db, ctx, { range: a.range ?? '12m' }))
+  read('get_portfolio', 'The getquin portfolio: value, gain, change over time, positions, today\'s moves, allocation and what was put in. Says so when getquin is not linked or unreachable.', {}, (_, ctx) => getPortfolio(db, ctx))
+  read('get_broker_cash', 'Cash held at brokers (added by hand in the app), in euros and dollars.', {}, (_, ctx) => getBrokerCash(db, ctx))
+  read('get_pension', 'The pension: latest value, what was put in, growth, and the monthly history.', {}, (_, ctx) => getPension(db, ctx))
+  read('get_goal', 'One savings goal (or "General savings") with its money, target, pace and history of moves.', { goal: z.string().describe('Goal name or id, or "General savings"') }, (a, ctx) => getGoal(ctx, a.goal))
+  read(
+    'get_analytics',
+    'The Analytics pages as text. Topics: overview (verdict and worth noticing), spending, categories, saving, income, recurring, trends.',
+    {
+      topic: z.enum(ANALYTICS_TOPICS).describe('Which Analytics page'),
+      period: z.string().optional().describe('A month like 2026-12 or a year like 2026; this month if left out'),
+    },
+    (a, ctx) => getAnalytics(db, ctx, { topic: a.topic, period: a.period }),
+  )
+
+  // ---------- the rest of the app: proposing changes ----------
+  const NO_ACCOUNT = (what) => `${what} is done in the app only: Profile → Accounts & cards → the account → ${what === 'Deleting an account' ? 'Delete' : what === 'Archiving an account' ? 'Archive' : 'open the account and change its type'}.`
+  const refuse = (m) => ({ error: m })
+  const area = (kind, input, ctx, extras) => proposeIn(kind, input, ctx, extras)
+
+  propose(
+    'propose_goal_change',
+    'Propose a change to a savings goal. Actions: create (name, target, optional icon, deadline, start_with from General savings), edit (goal, then name / icon / target / deadline, deadline null removes it), add_money (goal, amount, from = a card or another goal, General savings included), take_out (goal, amount, to = a card or another goal), move (from goal, to goal, amount; no real money moves). App only: deleting a goal (Savings → the goal → pencil → Delete goal).',
+    {
+      action: z.string().describe('create | edit | add_money | take_out | move'),
+      goal: z.string().optional().describe('Goal name or id ("General savings" for the built-in one)'),
+      name: z.string().optional(),
+      icon: z.string().optional().describe('One emoji'),
+      target: money.optional(),
+      deadline: z.string().nullable().optional().describe('YYYY-MM-DD, or null to remove'),
+      start_with: money.optional().describe('create only: money to start with, from General savings'),
+      amount: money.optional(),
+      from: z.string().optional().describe('Card or goal name the money comes from'),
+      to: z.string().optional().describe('Card or goal name the money goes to'),
+    },
+    (a, ctx) =>
+      /^(delete|remove)/i.test(a.action ?? '')
+        ? refuse('Deleting a goal is done in the app only: Savings → the goal → pencil → Delete goal.')
+        : area('goal', a, ctx),
+  )
+  propose(
+    'propose_recurring_change',
+    'Propose a change to a recurring payment or income. Actions: create (type expense|income, name, amount, frequency weekly|monthly|yearly, next_due, account, category, optional icon), edit (recurring, then the fields that change), pause, resume, delete. To record a payment use propose_mark_recurring_paid.',
+    {
+      action: z.enum(['create', 'edit', 'pause', 'resume', 'delete']),
+      recurring: z.string().optional().describe('Recurring payment name or id'),
+      type: z.enum(['expense', 'income']).optional(),
+      name: z.string().optional(),
+      icon: z.string().optional(),
+      amount: money.optional(),
+      frequency: z.enum(['weekly', 'monthly', 'yearly']).optional(),
+      next_due: day('Next due date').optional(),
+      account: z.string().optional().describe('Account name or id'),
+      category: z.string().optional().describe('Category name or id'),
+    },
+    (a, ctx) => area('recurring', a, ctx),
+  )
+  propose(
+    'propose_pension_update',
+    'Propose this month\'s pension numbers. Actions: add (date optional, value, you_put_in and company_put_in since the last entry, units) or edit (month YYYY-MM, then the fields that change). One entry per month. App only: deleting an entry (Investments → Pension → History) and setting up or removing the pension fund (Investments → Pension).',
+    {
+      action: z.string().describe('add | edit'),
+      date: day('Date').optional().describe('add only; today if left out'),
+      month: z.string().optional().describe('edit only: YYYY-MM'),
+      value: money.optional().describe('Pension value in euros'),
+      you_put_in: money.optional().describe('Your money added since the previous entry'),
+      company_put_in: money.optional().describe('The employer\'s money added since the previous entry'),
+      units: z.union([z.string(), z.number()]).optional().describe('Units held now'),
+    },
+    async (a, ctx) => {
+      if (!['add', 'edit'].includes(a.action)) {
+        return refuse('Deleting a pension entry is done in the app only (Investments → Pension → History); setting up or removing the pension fund too (Investments → Pension). Here: add or edit an update.')
+      }
+      return area('pension', a, ctx, await loadExtras(db, ctx, { portfolio: false }))
+    },
+  )
+  propose(
+    'propose_broker_cash_change',
+    'Propose a change to cash held at a broker. Actions: add (currency EUR|USD, amount, optional name), edit (entry, then amount / currency / name), remove (entry). Find entries with get_broker_cash.',
+    {
+      action: z.enum(['add', 'edit', 'remove']),
+      entry: z.string().optional().describe('Entry id or name'),
+      currency: z.string().optional().describe('EUR or USD'),
+      amount: money.optional(),
+      name: z.string().optional(),
+    },
+    async (a, ctx) => area('broker_cash', a, ctx, await loadExtras(db, ctx, { portfolio: false })),
+  )
+  propose(
+    'propose_account_change',
+    'Propose a change to an account (card). Actions: create (name, type debit|cash|savings|meal, starting_balance, optional color), edit (account, then name / color / starting_balance). App only: deleting, archiving or changing the type of an account (Profile → Accounts & cards → the account).',
+    {
+      action: z.string().describe('create | edit'),
+      account: z.string().optional().describe('Account name or id'),
+      name: z.string().optional(),
+      type: z.string().optional().describe('create only: debit | cash | savings | meal'),
+      color: z.string().optional(),
+      starting_balance: money.optional(),
+      archived: z.boolean().optional().describe('App only, refused'),
+      archive: z.boolean().optional().describe('App only, refused'),
+      delete: z.boolean().optional().describe('App only, refused'),
+    },
+    (a, ctx) => {
+      if (/^delete|^remove/i.test(a.action ?? '') || a.delete) return refuse(NO_ACCOUNT('Deleting an account'))
+      if (/^(un)?archive/i.test(a.action ?? '') || a.archived !== undefined || a.archive !== undefined) return refuse(NO_ACCOUNT('Archiving an account'))
+      if (a.type !== undefined && a.action !== 'create') return refuse(NO_ACCOUNT("Changing an account's type"))
+      return area('account', a, ctx)
+    },
+  )
+  propose(
+    'propose_category_change',
+    'Propose a change to a category. Actions: create (name, kind expense|income, optional icon, color), edit (category, then name / icon / color), archive, unarchive, delete.',
+    {
+      action: z.enum(['create', 'edit', 'archive', 'unarchive', 'delete']),
+      category: z.string().optional().describe('Category name or id'),
+      name: z.string().optional(),
+      kind: z.enum(['expense', 'income']).optional(),
+      icon: z.string().optional(),
+      color: z.string().optional(),
+    },
+    (a, ctx) => area('category', a, ctx),
   )
 
   server.registerTool(

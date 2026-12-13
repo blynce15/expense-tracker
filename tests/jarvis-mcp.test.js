@@ -16,7 +16,7 @@ const chain = () => {
   return c
 }
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser } }) }))
-vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [], recurring: [] }) }))
+vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [], recurring: [], goalsState: { goals: [{ id: 'g1', name: 'Holiday' }], accounts: [], transactions: [], moves: [] } }) }))
 
 process.env.VITE_SUPABASE_URL = 'https://example.supabase.co'
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk'
@@ -25,7 +25,12 @@ const EXPECTED = [
   'get_overview', 'list_accounts', 'list_categories', 'list_goals', 'list_recurring', 'find_transactions', 'spending_summary',
   'propose_add_transaction', 'propose_edit_transaction', 'propose_delete_transaction', 'propose_mark_recurring_paid',
   'confirm_change', 'cancel_change',
+  'get_net_worth', 'get_portfolio', 'get_broker_cash', 'get_pension', 'get_goal', 'get_analytics',
+  'propose_goal_change', 'propose_recurring_change', 'propose_pension_update', 'propose_broker_cash_change',
+  'propose_account_change', 'propose_category_change',
 ]
+const NEW_READ = ['get_net_worth', 'get_portfolio', 'get_broker_cash', 'get_pension', 'get_goal', 'get_analytics']
+const NEW_PROPOSE = ['propose_goal_change', 'propose_recurring_change', 'propose_pension_update', 'propose_broker_cash_change', 'propose_account_change', 'propose_category_change']
 
 let server, base
 async function serve(handlerPath) {
@@ -125,7 +130,7 @@ describe('api/mcp', () => {
     expect(res.status).toBe(405)
   })
 
-  it('lists the 13 tools for a signed-in user', async () => {
+  it('lists the 25 tools for a signed-in user', async () => {
     const res = await post({ authorization: 'Bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(200)
     const { result } = await res.json()
@@ -135,6 +140,32 @@ describe('api/mcp', () => {
     expect(by.get_overview.annotations.readOnlyHint).toBe(true)
     expect(by.propose_add_transaction.annotations.readOnlyHint).toBe(false)
     expect(by.propose_add_transaction.annotations.destructiveHint).toBe(false)
+    expect(result.tools).toHaveLength(25)
+    for (const n of NEW_READ) expect(by[n].annotations.readOnlyHint).toBe(true)
+    for (const n of NEW_PROPOSE) {
+      expect(by[n].annotations.readOnlyHint).toBe(false)
+      expect(by[n].annotations.destructiveHint).toBe(false)
+    }
+  })
+
+  it('an unknown goal comes back as an error with choices', async () => {
+    const r = await call('propose_goal_change', { action: 'edit', goal: 'Nope', name: 'x' })
+    expect(r.isError).toBe(true)
+    expect(r.content[0].text).toContain('Choices:')
+  })
+
+  it('refuses app-only account changes and names the screen', async () => {
+    for (const extra of [{ type: 'savings' }, { archived: true }, { archive: true }, { delete: true }]) {
+      const r = await call('propose_account_change', { action: 'edit', account: 'Main', ...extra })
+      expect(r.isError).toBe(true)
+      expect(r.content[0].text).toContain('Profile → Accounts & cards')
+    }
+    const del = await call('propose_account_change', { action: 'delete', account: 'Main' })
+    expect(del.isError).toBe(true)
+  })
+
+  it('runs in Lisbon time', async () => {
+    expect(process.env.TZ).toBe('Europe/Lisbon')
   })
 })
 

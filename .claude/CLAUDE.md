@@ -16,7 +16,7 @@ Single user (the owner). Currency: EUR only.
 - Vercel: hosting, auto-deploys from GitHub
 - vite-plugin-pwa for installability
 - How Claude connects (owner, 2026-11-06): through the Supabase and Vercel plugins (MCP tools), not the .env.backup database address or the vercel CLI. Supabase project id xvnhqrtilpbqrmgcbycc; Vercel team LYNCE (team_UvBMHcw7dNmUNox9kGutiQsx), project expense-tracker (prj_HqQF3yVN1B8aflomuTuP4ZO79tOT). Migrations: apply_migration, and still keep the .sql file in supabase/migrations. Publishing stays `git push` to main. .env.backup is only for the monthly backup script.
-- Jarvis connector (2026-12-13): LynxOS as a Claude custom connector. Server api/mcp.js with helpers in api/_jarvis/; shared money rules in src/lib/rules/; owner docs in docs/jarvis/ (project-instructions.md, connect.md). Sign-in = Supabase's OAuth server; consent page src/screens/OAuthConsent.jsx at /oauth/consent.
+- Jarvis connector (2026-12-13): LynxOS as a Claude custom connector. Server api/mcp.js with helpers in api/_jarvis/; shared money rules in src/lib/rules/; owner docs in docs/jarvis/ (project-instructions.md, connect.md). Sign-in = Supabase's OAuth server; consent page src/screens/OAuthConsent.jsx at /oauth/consent. Module 2 (2026-12-13): the connector reads and changes the whole app (api/_jarvis/read-more.js, extras.js, areas/), 25 tools.
 
 ## Navigation
 Bottom tab bar: Home · Transactions · Analytics · Savings · Investments, with the [+] button on its own at the right (changed 2026-10-14).
@@ -34,7 +34,7 @@ Every table has `user_id uuid default auth.uid()` and `created_at`.
 - recurring_payments: type (expense | income, migration 012), name, icon, amount_cents, frequency (weekly | monthly | yearly), start_date (sets day of month), next_due, account_id, category_id, active. "Paid" creates an expense (income entries: "Received" creates income) and moves next_due forward; nothing is created automatically.
 - user_settings (one row per user, primary key user_id): budget_start_day (1–31), answers (jsonb: name, photo, defaultAccountId, getquinUrl, getquinSince, brokerCash, pension = { name, provider }; older "About you" answers), onboarded_at.
 - reminder_log (migration 022): what the phone-reminder job sent and whether it went through (kind, item_id, for_date, title, body, status, detail). Written by api/remind.js only.
-- pending_changes (migration 023): Jarvis proposals (kind add | edit | delete | pay_recurring, target_id, payload, snapshot, preview, status pending | done | cancelled, expires 10 minutes after creation). Cleared by delete_my_data.
+- pending_changes (migrations 023, 024): Jarvis proposals (kind add | edit | delete | pay_recurring | goal | recurring | pension | broker_cash | account | category, target_id, payload, snapshot, preview, status pending | done | cancelled, expires 10 minutes after creation). Cleared by delete_my_data.
 - pension_entries (migrations 020, 021): date, value_cents, put_in_cents (your money added since the previous entry; the first entry = everything put in before LynxOS), company_put_in_cents (the employer's, same way; default 0), units (numeric). Gain = market growth only: value − (yours + company's). One per calendar month (unique index). Not an account: no money moves; counts in net worth.
 
 ## Rules
@@ -311,6 +311,15 @@ Left to do:
 - Supabase dashboard: OAuth server on, authorization path /oauth/consent, dynamic client registration on, Site URL set.
 - Connect and test on the owner's iPhone (read, add a €0,01 test, edit, delete, refused overdraft, confirm twice).
 Known limitation: tokens aren't tied to this connector; any valid LynxOS session token of this Supabase project is accepted. Fine for a single user.
+
+### 2026-12-13 (Jarvis module 2, not yet published)
+Done on branch jarvis-whole-app:
+- Jarvis now covers the whole app: 25 tools. New read tools: get_net_worth, get_portfolio, get_broker_cash, get_pension, get_goal, get_analytics (the Analytics pages as text). They say so when getquin isn't linked or can't be reached, and still answer the rest.
+- New change tools (same proposal, yes, confirm_change flow): propose_goal_change (create, edit, add money, take out, move), propose_recurring_change (create, edit, pause, resume, delete), propose_pension_update (add or edit a month), propose_broker_cash_change, propose_account_change (create, rename, colour, starting balance) and propose_category_change. Each area is a module in api/_jarvis/areas/ with the same money rules as the app (no account or goal below €0, one pension entry per month).
+- App only (Jarvis refuses and names the screen): deleting, archiving or changing the type of an account; deleting a goal; deleting a pension entry and pension fund setup/removal; settings; Delete all data.
+- api/_jarvis/tz.js sets the Lisbon time zone first; vercel.json gives api/mcp.js maxDuration 30.
+- Migration 024 (pending_changes kinds) is written but applied by the controller, not yet by Claude's plugin run.
+- Docs updated: docs/jarvis/project-instructions.md and connect.md.
 
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).
