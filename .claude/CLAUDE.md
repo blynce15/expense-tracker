@@ -16,6 +16,7 @@ Single user (the owner). Currency: EUR only.
 - Vercel: hosting, auto-deploys from GitHub
 - vite-plugin-pwa for installability
 - How Claude connects (owner, 2026-11-06): through the Supabase and Vercel plugins (MCP tools), not the .env.backup database address or the vercel CLI. Supabase project id xvnhqrtilpbqrmgcbycc; Vercel team LYNCE (team_UvBMHcw7dNmUNox9kGutiQsx), project expense-tracker (prj_HqQF3yVN1B8aflomuTuP4ZO79tOT). Migrations: apply_migration, and still keep the .sql file in supabase/migrations. Publishing stays `git push` to main. .env.backup is only for the monthly backup script.
+- Jarvis connector (2026-12-13): LynxOS as a Claude custom connector. Server api/mcp.js with helpers in api/_jarvis/; shared money rules in src/lib/rules/; owner docs in docs/jarvis/ (project-instructions.md, connect.md). Sign-in = Supabase's OAuth server; consent page src/screens/OAuthConsent.jsx at /oauth/consent.
 
 ## Navigation
 Bottom tab bar: Home · Transactions · Analytics · Savings · Investments, with the [+] button on its own at the right (changed 2026-10-14).
@@ -33,6 +34,7 @@ Every table has `user_id uuid default auth.uid()` and `created_at`.
 - recurring_payments: type (expense | income, migration 012), name, icon, amount_cents, frequency (weekly | monthly | yearly), start_date (sets day of month), next_due, account_id, category_id, active. "Paid" creates an expense (income entries: "Received" creates income) and moves next_due forward; nothing is created automatically.
 - user_settings (one row per user, primary key user_id): budget_start_day (1–31), answers (jsonb: name, photo, defaultAccountId, getquinUrl, getquinSince, brokerCash, pension = { name, provider }; older "About you" answers), onboarded_at.
 - reminder_log (migration 022): what the phone-reminder job sent and whether it went through (kind, item_id, for_date, title, body, status, detail). Written by api/remind.js only.
+- pending_changes (migration 023): Jarvis proposals (kind add | edit | delete | pay_recurring, target_id, payload, snapshot, preview, status pending | done | cancelled, expires 10 minutes after creation). Cleared by delete_my_data.
 - pension_entries (migrations 020, 021): date, value_cents, put_in_cents (your money added since the previous entry; the first entry = everything put in before LynxOS), company_put_in_cents (the employer's, same way; default 0), units (numeric). Gain = market growth only: value − (yours + company's). One per calendar month (unique index). Not an account: no money moves; counts in net worth.
 
 ## Rules
@@ -295,6 +297,20 @@ Done (published 2026-12-13):
 - Shop logos: getquin (getquin.com, names getquin / get quin).
 - Phone reminders rethought (owner: sometimes missing, didn't like the layout; chose "One sentence", no emojis). Wording (reminderText / pensionText in api/remind.js): "Payment tomorrow" / "Netflix, €12,99, from Main card."; "Payment today" (same body; only while not marked paid); several: "3 payments tomorrow" / "Netflix, Spotify and Uber, €42,48 in total."; income (day before only): "Income tomorrow" / "Salary, €2.100, into Main card."; on the 1st: "Pension update" / "Add this month's numbers. Last updated 31 Oct." Reliability: sent with urgency high (iPhone held normal ones back); two cron runs (vercel.json: 08:00 UTC and 15:00 UTC `?run=afternoon`), each sends only what isn't in reminder_log as sent (planReminders), so the afternoon catches up and nothing goes twice; every send is logged (table reminder_log, migration 022: kind due_tomorrow | due_today | income_tomorrow | pension, item_id, for_date, title, body, status sent | failed | no_phone, detail = Apple's answer; unique per user/kind/item/date, nulls not distinct; owner can select/delete, service_role select/insert/update; delete_my_data clears it). Look there first when a reminder is missing (Vercel keeps logs 1 hour only). The phone re-saves its push address at start and when the app comes back, at most once an hour (syncReminders in src/lib/push.js; never asks permission or turns reminders on). Profile line: "The day before and on the day". Old 27 Oct phone entry removed. Tests: tests/remind.test.js. Confirmed on the owner's iPhone (2026-12-13) with a temporary €1 "LynxOS test" payment and Vercel → Cron Jobs → Run (since removed). The Profile "Send a test notification" button is gone and the owner doesn't want it back; to test, use that same trick (VAPID_PRIVATE_KEY and CRON_SECRET are "sensitive" in Vercel and can't be read).
 - Monthly backup task fixed: the 1 Dec run failed (0x8007010B, invalid directory) because the Windows task still pointed at the old project folder Documents\expense-tracker; now Documents\PROJECTS\expense-tracker (action + working directory). Test run OK. If the project folder moves again, update the task.
+
+### 2026-12-13 (Jarvis connector, not yet published)
+Done on branch jarvis-expenses:
+- Jarvis, module 1 Expenses (owner wants a "Jarvis" assistant in the Claude app; spec docs/superpowers/specs/2026-12-13-jarvis-connector-expenses-design.md). Remote MCP server at https://expense-tracker-phi-ivory-98.vercel.app/api/mcp (api/mcp.js, helpers api/_jarvis/). Every request runs as the signed-in owner (publishable key + their OAuth token), so row level security applies; no secret key.
+- Money rules moved into src/lib/rules/ (no Supabase import) so the app and the server use the same checks. The app behaves as before.
+- 13 tools: read (get_overview, list_accounts, list_categories, list_goals, list_recurring, find_transactions, spending_summary), propose (propose_add_transaction, propose_edit_transaction, propose_delete_transaction, propose_mark_recurring_paid), confirm_change, cancel_change. Changes always go proposal, then the owner's explicit yes, then confirm_change; the Claude app also shows its own Allow box for confirm_change (owner's choice: "Trust Claude + Allow"). A proposal is claimed once (single use), expires after 10 minutes, is re-checked on fresh data, is refused if the row was changed in the app meanwhile, and adding is idempotent. Unknown or ambiguous names return choices, nothing is proposed. "Today" is the Lisbon date.
+- Sign-in: Supabase OAuth server; first connect opens the LynxOS page "Connect Claude to LynxOS" (/oauth/consent) where the owner signs in and taps Allow. Removing access = remove the connector in Claude's settings.
+- New dependencies (owner approved the SDK): @modelcontextprotocol/sdk, zod. Migration 023 (pending_changes) applied by Claude after a backup. Tests: 219.
+- Owner docs: docs/jarvis/project-instructions.md (paste into a Claude Project "Jarvis") and docs/jarvis/connect.md.
+Left to do:
+- Publish (git push, after the owner says yes).
+- Supabase dashboard: OAuth server on, authorization path /oauth/consent, dynamic client registration on, Site URL set.
+- Connect and test on the owner's iPhone (read, add a €0,01 test, edit, delete, refused overdraft, confirm twice).
+Known limitation: tokens aren't tied to this connector; any valid LynxOS session token of this Supabase project is accepted. Fine for a single user.
 
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).
