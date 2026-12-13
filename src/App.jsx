@@ -62,7 +62,21 @@ function preloadScreens() {
   setTimeout(all, 1200)
 }
 
+const OAuthConsent = lazy(() => import('./screens/OAuthConsent'))
+
+// The OAuth consent page (Claude asking to connect) is a plain page with no tab bar or app lock.
 function App() {
+  if (window.location.pathname === '/oauth/consent') {
+    return (
+      <Suspense fallback={null}>
+        <OAuthConsent />
+      </Suspense>
+    )
+  }
+  return <AppMain />
+}
+
+function AppMain() {
   const session = useSession()
   const route = useRoute()
   const online = useOnline()
