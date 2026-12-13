@@ -27,7 +27,9 @@
 //
 // confirm_change order: claim -> current -> (create already saved? "Saved.") -> snapshot -> extras -> check -> apply.
 // A refusal or a changed target cancels the proposal; an error puts it back to pending.
-export const AREAS = {}
+import * as goal from './goal.js'
+
+export const AREAS = { goal }
 
 export function proposeIn(kind, input, ctx, extras) {
   const area = AREAS[kind]
