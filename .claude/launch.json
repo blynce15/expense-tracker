@@ -18,6 +18,16 @@
         "preview"
       ],
       "port": 4173
+    },
+    {
+      "name": "harness",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--config",
+        ".harness/vite.config.js"
+      ],
+      "port": 5199
     }
   ]
 }

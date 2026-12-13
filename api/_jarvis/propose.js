@@ -39,7 +39,7 @@ export function checkChange(ctx, before, after) {
       if (after.category_id) {
         const c = ctx.categories.find((x) => x.id === after.category_id)
         if (!c) return 'That category no longer exists.'
-        if (c.kind !== after.type) return `${c.name} is an ${c.kind} category, so it can't be used for an ${after.type}.`
+        if (c.kind !== after.type) return `${c.name} is an ${c.kind} category, so it can't be used for this ${after.type}.`
       }
     } else return `Unknown type "${after.type}".`
   }
