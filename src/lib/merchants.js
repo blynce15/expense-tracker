@@ -278,6 +278,7 @@ const MERCHANTS = [
   ['crypto.com', 'crypto com'],
   ['scalable.capital', 'scalable capital'],
   ['lightyear.com', 'lightyear'],
+  ['getquin.com', 'getquin', 'get quin'],
   ['curve.com', '^curve'],
   ['klarna.com', 'klarna'],
   ['cofidis.pt', 'cofidis'],
