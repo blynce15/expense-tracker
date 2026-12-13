@@ -193,7 +193,8 @@ function NextCard({ p }) {
   const size = 54
   const r = 23
   const C = 2 * Math.PI * r
-  const fill = Math.max(0.04, 1 - Math.min(days, 30) / 30)
+  // Fuller as the day gets closer; closed only on the day itself (nearly closed, the rounded ends touch and look broken)
+  const fill = days <= 0 ? 1 : Math.min(0.85, Math.max(0.04, 1 - Math.min(days, 30) / 30))
   return (
     <button
       onClick={() => navigate('/recurring')}
@@ -218,9 +219,9 @@ function NextCard({ p }) {
           {days === 0 ? (
             <b className="text-[12px] text-violet">Today</b>
           ) : (
-            <span>
-              <b className="block font-display text-lg text-violet">{days}</b>
-              <span className="text-[9.5px] font-bold text-muted">{days === 1 ? 'day' : 'days'}</span>
+            <span className="flex flex-col items-center gap-0.5">
+              <b className="font-display text-lg leading-none text-violet">{days}</b>
+              <span className="text-[9.5px] leading-none font-bold text-muted">{days === 1 ? 'day' : 'days'}</span>
             </span>
           )}
         </span>
