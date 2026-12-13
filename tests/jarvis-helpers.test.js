@@ -24,6 +24,18 @@ describe('toCents', () => {
   })
 })
 
+describe('toCents with real numbers', () => {
+  it('treats the dot as a decimal point', () => {
+    expect(toCents(12.505).error).toBeTruthy()
+    expect(toCents(1.234).error).toBeTruthy()
+    expect(toCents(0.1 + 0.2)).toEqual({ cents: 30 })
+    expect(toCents(1e3)).toEqual({ cents: 100000 })
+    expect(toCents(NaN).error).toBeTruthy()
+    expect(toCents(Infinity).error).toBeTruthy()
+    expect(toCents(-5).error).toBeTruthy()
+  })
+})
+
 describe('normalize / resolve', () => {
   const cards = [{ id: 'a', name: 'Main card' }, { id: 'b', name: 'Revolut card' }]
   it('normalizes', () => expect(normalize('  Café ')).toBe('cafe'))
