@@ -69,7 +69,7 @@ const mkCtx = () => ({
   today: '2026-12-13',
   accounts: [acc({})],
   categories: [{ id: 'c1', name: 'Groceries', kind: 'expense', archived: false }],
-  allCategories: [],
+  allCategories: [{ id: 'c1', name: 'Groceries', kind: 'expense', archived: false }],
   goalsState: { accounts: [acc({})], transactions: [], moves: [], goals: [] },
   recurring: [],
   defaultAccountId: 'a1',
@@ -96,6 +96,13 @@ describe('confirmChange', () => {
     const second = r2.text
     expect(second).toBe('Already saved.')
     expect(db.calls.filter((c) => c.table === 'transactions' && c.op === 'insert')).toHaveLength(1)
+  })
+
+  it('a retried add whose transaction already exists says Saved without inserting or cancelling', async () => {
+    const db = fakeDb({ pending_changes: [pending({})], transactions: [{ id: 'p1', ...row }] })
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: true, text: 'Saved.' })
+    expect(db.calls.some((c) => c.table === 'transactions' && c.op === 'insert')).toBe(false)
+    expect(db.tables.pending_changes[0].status).toBe('done')
   })
 
   it('refuses an expired proposal', async () => {

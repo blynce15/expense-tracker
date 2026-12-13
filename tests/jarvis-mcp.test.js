@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import http from 'node:http'
 
 const getUser = vi.fn(async (token) => {
+  if (token === 'malformed') return { data: { user: null }, error: { message: 'bad jwt', status: 400 } }
   if (token === 'down') return { data: { user: null }, error: { message: 'fetch failed' } }
   return token === 'good' ? { data: { user: { id: 'u1' } }, error: null } : { data: { user: null }, error: { message: 'bad', status: 401 } }
 })
@@ -67,6 +68,11 @@ describe('api/mcp', () => {
 
   it('refuses a bad token', async () => {
     const res = await post({ authorization: 'Bearer nope' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect(res.status).toBe(401)
+  })
+
+  it('treats a malformed token (status 400) as a bad token', async () => {
+    const res = await post({ authorization: 'Bearer malformed' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(401)
   })
 

@@ -103,6 +103,13 @@ export async function confirmChange(db, id, today) {
       after = p.payload
     } else return cancel(`Unknown change "${p.kind}".`)
 
+    if (p.kind === 'add') {
+      // a retry after the insert went through (but the answer got lost): already saved, so say so
+      const { data: existing, error } = await db.from('transactions').select('id').eq('id', p.id).maybeSingle()
+      if (error) return release(error.message)
+      if (existing) return { ok: true, text: 'Saved.' }
+    }
+
     const problem = checkChange(ctx, before, after)
     if (problem) return cancel(problem)
 

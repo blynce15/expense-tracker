@@ -125,9 +125,27 @@ describe('proposePayRecurring', () => {
 })
 
 describe('checkChange', () => {
-  it('lets a change that does not lower an archived account through', () => {
-    const t = { id: 'o', type: 'income', amount_cents: 100, account_id: 'old', to_account_id: null, category_id: null, goal_id: null }
-    expect(checkChange(ctx, null, t)).toBeNull()
+  const t = { id: 'o', type: 'income', amount_cents: 100, account_id: 'old', to_account_id: null, category_id: null, goal_id: null }
+  it('refuses new money into an archived account', () => {
+    expect(checkChange(ctx, null, t)).toBe('Old card is archived; pick another account.')
+    expect(checkChange(ctx, null, { ...t, type: 'transfer', account_id: 'main', to_account_id: 'old' })).toBe('Old card is archived; pick another account.')
     expect(checkChange(ctx, null, { ...t, type: 'expense' })).toBeTruthy()
+  })
+  it('refuses paying a recurring income into an archived account', () => {
+    const r = [{ id: 'r9', type: 'income', name: 'Pay', amount_cents: 100, frequency: 'monthly', start_date: '2026-01-10', next_due: '2026-12-10', account_id: 'old', category_id: null, active: true }]
+    expect(proposePayRecurring({ recurring: 'Pay' }, { ...ctx, recurring: r }).error).toBe('Old card is archived; pick another account.')
+  })
+  it('lets an edit keep the archived account it already has', () => {
+    const before = { ...t, id: 'e1', amount_cents: 50 }
+    expect(checkChange(ctx, before, { ...before, amount_cents: 100 })).toBeNull()
+  })
+  it('keeps an archived category on an edit but refuses choosing one', () => {
+    const cats = [...categories, { id: 'old', name: 'Old cat', kind: 'expense', archived: true }]
+    const c2 = { ...ctx, categories, allCategories: cats }
+    const cur = { ...current, category_id: 'old' }
+    const p = proposeEdit({ id: 't1', amount: '14' }, c2, cur)
+    expect(p.error).toBeUndefined()
+    expect(p.preview).toContain('Old cat')
+    expect(checkChange(c2, { ...current, category_id: 'groc' }, { ...current, category_id: 'old' })).toBe('Old cat is archived; pick another category.')
   })
 })

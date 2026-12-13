@@ -199,7 +199,7 @@ export async function spendingSummary(db, ctx, { from, to } = {}) {
     `${dayLabel(from, ctx.today)} to ${dayLabel(to, ctx.today)}`,
     `Income: ${formatCents(s.income_cents)}`,
     `Spending: ${formatCents(s.spending_cents)}`,
-    `Kept: ${formatCents(s.kept_cents)}`,
+    `Left over: ${formatCents(s.kept_cents)}`,
     '(Transfers and investing are not counted.)',
     '',
     'BY CATEGORY',

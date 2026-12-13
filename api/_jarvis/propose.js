@@ -26,6 +26,11 @@ export function checkChange(ctx, before, after) {
   if (after) {
     const acc = ctx.accounts.find((a) => a.id === after.account_id)
     if (!acc) return 'That account no longer exists.'
+    // New money can't go to an archived account; an edit may keep the account it already has.
+    for (const f of ['account_id', 'to_account_id']) {
+      const a = after[f] && ctx.accounts.find((x) => x.id === after[f])
+      if (a?.archived && after[f] !== (before?.[f] ?? null)) return `${a.name} is archived; pick another account.`
+    }
     if (after.type === 'transfer') {
       if (!after.to_account_id) return 'A transfer needs a destination account.'
       if (after.to_account_id === after.account_id) return 'A transfer needs two different accounts.'
@@ -37,8 +42,10 @@ export function checkChange(ctx, before, after) {
     } else if (after.type === 'expense' || after.type === 'income') {
       if (after.to_account_id) return 'Only a transfer has a destination account.'
       if (after.category_id) {
-        const c = ctx.categories.find((x) => x.id === after.category_id)
+        const all = ctx.allCategories ?? ctx.categories
+        const c = all.find((x) => x.id === after.category_id)
         if (!c) return 'That category no longer exists.'
+        if (c.archived && after.category_id !== (before?.category_id ?? null)) return `${c.name} is archived; pick another category.`
         if (c.kind !== after.type) return `${c.name} is an ${c.kind} category, so it can't be used for this ${after.type}.`
       }
     } else return `Unknown type "${after.type}".`
@@ -60,7 +67,7 @@ function namesFor(ctx, t) {
   return {
     account: acc(t.account_id),
     toAccount: t.to_account_id ? acc(t.to_account_id) : '',
-    category: t.category_id ? (ctx.categories.find((c) => c.id === t.category_id)?.name ?? '') : '',
+    category: t.category_id ? ((ctx.allCategories ?? ctx.categories).find((c) => c.id === t.category_id)?.name ?? '') : '',
   }
 }
 
@@ -190,7 +197,7 @@ export function proposeEdit(input, ctx, current) {
   } else if (type === 'transfer' || type === 'invest' || type === 'divest') category_id = null
   else if (type !== current.type && category_id) {
     // switching expense <-> income: the old category's kind no longer fits
-    const c = ctx.categories.find((x) => x.id === category_id)
+    const c = (ctx.allCategories ?? ctx.categories).find((x) => x.id === category_id)
     if (c && c.kind !== type) category_id = null
   }
   const note = input.name !== undefined ? String(input.name ?? '').trim() || null : (current.note ?? null)

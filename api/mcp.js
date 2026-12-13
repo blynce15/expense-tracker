@@ -187,8 +187,8 @@ export default async function handler(req, res) {
     }
     const { data, error } = result
     if (error) {
-      // only a real rejection (401/403) means "sign in again"; anything else is the sign-in service being down
-      if (error.status !== 401 && error.status !== 403) return res.status(503).json({ error: 'Sign-in service unavailable, try again' })
+      // only a real rejection (400/401/403, a malformed token is a bad token) means "sign in again"; anything else is the sign-in service being down
+      if (![400, 401, 403].includes(error.status)) return res.status(503).json({ error: 'Sign-in service unavailable, try again' })
     } else user = data?.user ?? null
   }
   if (!user) {
