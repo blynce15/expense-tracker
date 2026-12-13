@@ -1,11 +1,14 @@
 import { balanceChanges, nextDueAfter, formatCents } from '../../src/lib/rules/index.js'
 import { loadContext } from './db.js'
 import { checkChange, payRowFor } from './propose.js'
+import { loadExtras } from './extras.js'
+import { AREAS } from './areas/index.js'
 
 const FIELDS = ['type', 'amount_cents', 'date', 'account_id', 'to_account_id', 'category_id', 'note', 'goal_id']
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const changedTx = 'That transaction changed in the app since; nothing was saved.'
+const changedArea = 'That changed in the app since; nothing was saved.'
 const changedRec = 'That recurring entry changed since; nothing was saved.'
 
 const fail = (text) => ({ ok: false, text })
@@ -85,6 +88,28 @@ export async function confirmChange(db, id, today) {
 
   try {
     const ctx = await loadContext(db, today)
+
+    const area = AREAS[p.kind]
+    if (area) {
+      // see the contract at the top of areas/index.js
+      const extras = await loadExtras(db, ctx, { portfolio: false })
+      const fresh = await area.current(db, p)
+      const creates = area.creates ? area.creates(p) : p.payload?.action === 'create'
+      if (creates && fresh) return { ok: true, text: 'Saved.' }
+      if (!creates) {
+        if (!fresh) return cancel(changedArea)
+        if (p.snapshot != null) {
+          const now = area.snapshotOf ? area.snapshotOf(fresh) : fresh
+          if (JSON.stringify(now) !== JSON.stringify(p.snapshot)) return cancel(changedArea)
+        }
+      }
+      const problem = area.check(ctx, extras, p, fresh)
+      if (problem) return cancel(problem)
+      const res = await area.apply(db, p, fresh)
+      if (res?.error) return release(res.error.message ?? res.error)
+      return { ok: true, text: 'Saved.' }
+    }
+
     let before = null
     let after = null
     let entry = null
