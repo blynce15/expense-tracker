@@ -1,11 +1,21 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import http from 'node:http'
 
-const getUser = vi.fn(async (token) =>
-  token === 'good' ? { data: { user: { id: 'u1' } }, error: null } : { data: { user: null }, error: { message: 'bad' } },
-)
+const getUser = vi.fn(async (token) => {
+  if (token === 'down') return { data: { user: null }, error: { message: 'fetch failed' } }
+  return token === 'good' ? { data: { user: { id: 'u1' } }, error: null } : { data: { user: null }, error: { message: 'bad', status: 401 } }
+})
+// A chainable fake database: every step returns the chain; the end of a chain resolves to `answer`
+const dbState = { claimed: [], row: null }
+const chain = () => {
+  const c = {}
+  for (const m of ['from', 'update', 'eq', 'gt', 'select', 'delete', 'lt']) c[m] = () => c
+  c.maybeSingle = async () => ({ data: dbState.row, error: null })
+  c.then = (ok) => ok({ data: dbState.claimed, error: null })
+  return c
+}
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser } }) }))
-vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => ({}), loadContext: async () => ({}) }))
+vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [], recurring: [] }) }))
 
 process.env.VITE_SUPABASE_URL = 'https://example.supabase.co'
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk'
@@ -58,6 +68,50 @@ describe('api/mcp', () => {
   it('refuses a bad token', async () => {
     const res = await post({ authorization: 'Bearer nope' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(401)
+  })
+
+  it('answers 503 when the sign-in service is unreachable (not 401)', async () => {
+    const res = await post({ authorization: 'Bearer down' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect(res.status).toBe(503)
+  })
+
+  it('accepts a lower-case bearer scheme', async () => {
+    const res = await post({ authorization: 'bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect(res.status).toBe(200)
+  })
+
+  const call = async (name, args) => {
+    const res = await post({ authorization: 'Bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
+    return (await res.json()).result
+  }
+  const ID = '11111111-1111-4111-8111-111111111111'
+
+  it('confirm_change refusals come back as errors', async () => {
+    dbState.claimed = []
+    dbState.row = null
+    const r = await call('confirm_change', { proposal_id: ID })
+    expect(r.isError).toBe(true)
+    expect(r.content[0].text).toBe('No such proposal.')
+  })
+
+  it('cancel_change success is not an error', async () => {
+    dbState.claimed = [{ id: ID }]
+    const r = await call('cancel_change', { proposal_id: ID })
+    expect(r.isError).toBeFalsy()
+    expect(r.content[0].text).toMatch(/^Cancelled/)
+  })
+
+  it('a malformed id is refused before any query', async () => {
+    const r = await call('confirm_change', { proposal_id: 'not-a-uuid' })
+    expect(r.isError).toBe(true)
+    expect(r.content[0].text).toBe("That id isn't valid.")
+    const d = await call('propose_delete_transaction', { id: 'x' })
+    expect(d.isError).toBe(true)
+  })
+
+  it('read-tool validation failures come back as errors', async () => {
+    const r = await call('spending_summary', { from: 'nope', to: '2026-12-01' })
+    expect(r.isError).toBe(true)
   })
 
   it('answers GET with 405', async () => {

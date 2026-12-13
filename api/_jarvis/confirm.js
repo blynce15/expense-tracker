@@ -8,6 +8,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const changedTx = 'That transaction changed in the app since; nothing was saved.'
 const changedRec = 'That recurring entry changed since; nothing was saved.'
 
+const fail = (text) => ({ ok: false, text })
+
 const sameRow = (a, b) => FIELDS.every((f) => (a?.[f] ?? null) === (b?.[f] ?? null))
 
 // Store a proposal (and tidy this user's long-expired ones first). Row-level security limits both to the owner's rows.
@@ -68,17 +70,17 @@ export async function confirmChange(db, id, today) {
     .eq('status', 'pending')
     .gt('expires_at', new Date().toISOString())
     .select()
-  if (claimError) return `Couldn't save: ${claimError.message}`
+  if (claimError) return fail(`Couldn't save: ${claimError.message}`)
   const p = claimed?.[0]
-  if (!p) return whyNotPending(db, id)
+  if (!p) return fail(await whyNotPending(db, id))
 
   const cancel = async (message) => {
     await setStatus(db, id, 'cancelled')
-    return message
+    return fail(message)
   }
   const release = async (message) => {
     const failed = await setStatus(db, id, 'pending')
-    return `Couldn't save: ${message}${failed ? ` (and the proposal could not be reopened: ${failed})` : ''}`
+    return fail(`Couldn't save: ${message}${failed ? ` (and the proposal could not be reopened: ${failed})` : ''}`)
   }
 
   try {
@@ -132,7 +134,7 @@ export async function confirmChange(db, id, today) {
     } catch {
       // the change is saved; the balance lines are only a courtesy
     }
-    return `Saved.${note}`
+    return { ok: true, text: `Saved.${note}` }
   } catch (e) {
     return release(e.message)
   }
@@ -145,10 +147,10 @@ export async function cancelChange(db, id) {
     .eq('id', id)
     .eq('status', 'pending')
     .select()
-  if (error) return `Couldn't cancel: ${error.message}`
-  if (data?.[0]) return 'Cancelled. Nothing was saved.'
+  if (error) return fail(`Couldn't cancel: ${error.message}`)
+  if (data?.[0]) return { ok: true, text: 'Cancelled. Nothing was saved.' }
   const { data: row } = await db.from('pending_changes').select('status').eq('id', id).maybeSingle()
-  if (!row) return 'No such proposal.'
-  if (row.status === 'done') return 'Already saved.'
-  return 'That proposal was cancelled.'
+  if (!row) return fail('No such proposal.')
+  if (row.status === 'done') return fail('Already saved.')
+  return fail('That proposal was cancelled.')
 }

@@ -23,6 +23,14 @@ const INSTRUCTIONS =
 
 const TX_FIELDS = 'id, type, amount_cents, date, account_id, to_account_id, category_id, note, goal_id'
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const BAD_ID = "That id isn't valid."
+
+// A helper answer: a string is a success; { error } is a refusal Claude should read and relay
+const fromRead = (r) => (typeof r === 'string' ? text(r) : text(r.error, true))
+// confirm / cancel answer { ok, text }
+const fromChange = (r) => text(r.text, !r.ok)
+
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) })
 
 // Wraps a tool body: unexpected exceptions become a readable error result
@@ -45,7 +53,7 @@ function buildServer(db) {
   const ctxOf = () => loadContext(db, lisbonToday())
 
   const read = (name, description, shape, run) =>
-    server.registerTool(name, { description, inputSchema: shape, annotations: READ }, safe(async (a) => text(await run(a, await ctxOf()))))
+    server.registerTool(name, { description, inputSchema: shape, annotations: READ }, safe(async (a) => fromRead(await run(a, await ctxOf()))))
 
   read('get_overview', 'Where the owner stands right now: balances, this month so far, what is left to spend, upcoming payments.', {}, (_, ctx) => getOverview(db, ctx))
   read('list_accounts', 'The owner\'s accounts (cards) with their balances.', {}, (_, ctx) => listAccounts(ctx))
@@ -118,13 +126,13 @@ function buildServer(db) {
       to_account: z.string().optional().describe('Destination account name or id (transfers only)'),
       ...fields,
     },
-    async ({ id, ...input }, ctx) => proposeEdit(input, ctx, await currentRow(id)),
+    async ({ id, ...input }, ctx) => (UUID.test(id) ? proposeEdit(input, ctx, await currentRow(id)) : { error: BAD_ID }),
   )
   propose(
     'propose_delete_transaction',
     'Propose deleting a transaction (find its id with find_transactions). Nothing is deleted until the owner says yes and you call confirm_change.',
     { id: z.string().describe('Transaction id') },
-    async ({ id }, ctx) => proposeDelete(ctx, await currentRow(id)),
+    async ({ id }, ctx) => (UUID.test(id) ? proposeDelete(ctx, await currentRow(id)) : { error: BAD_ID }),
   )
   propose(
     'propose_mark_recurring_paid',
@@ -147,7 +155,7 @@ function buildServer(db) {
       inputSchema: { proposal_id: z.string().describe('The Proposal id from the preview') },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
-    safe(async ({ proposal_id }) => text(await confirmChange(db, proposal_id, lisbonToday()))),
+    safe(async ({ proposal_id }) => (UUID.test(proposal_id) ? fromChange(await confirmChange(db, proposal_id, lisbonToday())) : text(BAD_ID, true))),
   )
   server.registerTool(
     'cancel_change',
@@ -156,23 +164,32 @@ function buildServer(db) {
       inputSchema: { proposal_id: z.string().describe('The Proposal id from the preview') },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    safe(async ({ proposal_id }) => text(await cancelChange(db, proposal_id))),
+    safe(async ({ proposal_id }) => (UUID.test(proposal_id) ? fromChange(await cancelChange(db, proposal_id)) : text(BAD_ID, true))),
   )
   return server
 }
 
 export default async function handler(req, res) {
-  const host = req.headers['x-forwarded-host'] ?? req.headers.host
+  const host = String(req.headers['x-forwarded-host'] ?? req.headers.host).split(',')[0].trim()
   const auth = String(req.headers.authorization ?? '')
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+  const token = /^bearer\s+/i.test(auth) ? auth.replace(/^bearer\s+/i, '').trim() : ''
 
   let user = null
   if (token) {
     const anon = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
-    const { data, error } = await anon.auth.getUser(token)
-    if (!error) user = data?.user ?? null
+    let result
+    try {
+      result = await anon.auth.getUser(token)
+    } catch {
+      result = { error: {} }
+    }
+    const { data, error } = result
+    if (error) {
+      // only a real rejection (401/403) means "sign in again"; anything else is the sign-in service being down
+      if (error.status !== 401 && error.status !== 403) return res.status(503).json({ error: 'Sign-in service unavailable, try again' })
+    } else user = data?.user ?? null
   }
   if (!user) {
     res.setHeader('WWW-Authenticate', `Bearer resource_metadata="https://${host}/.well-known/oauth-protected-resource"`)

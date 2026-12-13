@@ -85,25 +85,29 @@ beforeEach(() => { ctxRef.ctx = mkCtx() })
 describe('confirmChange', () => {
   it('saves an add once; a second confirm says already saved and inserts nothing', async () => {
     const db = fakeDb({ pending_changes: [pending({})], transactions: [] })
-    const first = await confirmChange(db, 'p1', '2026-12-13')
+    const r1 = await confirmChange(db, 'p1', '2026-12-13')
+    expect(r1.ok).toBe(true)
+    const first = r1.text
     expect(first).toMatch(/^Saved\./)
     expect(first).toContain('Revolut')
     expect(db.calls.filter((c) => c.table === 'transactions' && c.op === 'insert')).toHaveLength(1)
-    const second = await confirmChange(db, 'p1', '2026-12-13')
+    const r2 = await confirmChange(db, 'p1', '2026-12-13')
+    expect(r2.ok).toBe(false)
+    const second = r2.text
     expect(second).toBe('Already saved.')
     expect(db.calls.filter((c) => c.table === 'transactions' && c.op === 'insert')).toHaveLength(1)
   })
 
   it('refuses an expired proposal', async () => {
     const db = fakeDb({ pending_changes: [pending({ expires_at: past() })], transactions: [] })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toBe('That proposal expired; ask again.')
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: 'That proposal expired; ask again.' })
     expect(db.calls.some((c) => c.op === 'insert' && c.table === 'transactions')).toBe(false)
   })
 
   it('answers for missing and cancelled proposals', async () => {
     const db = fakeDb({ pending_changes: [pending({ id: 'p2', status: 'cancelled' })], transactions: [] })
-    expect(await confirmChange(db, 'nope', '2026-12-13')).toBe('No such proposal.')
-    expect(await confirmChange(db, 'p2', '2026-12-13')).toBe('That proposal was cancelled.')
+    expect((await confirmChange(db, 'nope', '2026-12-13')).text).toBe('No such proposal.')
+    expect((await confirmChange(db, 'p2', '2026-12-13')).text).toBe('That proposal was cancelled.')
   })
 
   it('cancels an edit whose row changed since the proposal', async () => {
@@ -112,7 +116,7 @@ describe('confirmChange', () => {
       pending_changes: [pending({ kind: 'edit', target_id: 't1', payload: { ...row, amount_cents: 2000 }, snapshot: current })],
       transactions: [{ ...current, amount_cents: 1500 }],
     })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toBe('That transaction changed in the app since; nothing was saved.')
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: 'That transaction changed in the app since; nothing was saved.' })
     expect(db.calls.some((c) => c.table === 'transactions' && c.op === 'update')).toBe(false)
     expect(db.tables.pending_changes[0].status).toBe('cancelled')
   })
@@ -123,17 +127,17 @@ describe('confirmChange', () => {
       pending_changes: [pending({ kind: 'edit', target_id: 't1', payload: { ...row, amount_cents: 2000 }, snapshot: current })],
       transactions: [{ ...current, goal_id: null }],
     })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatch(/^Saved\./)
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatchObject({ ok: true, text: expect.stringMatching(/^Saved\./) })
     expect(db.tables.transactions[0].amount_cents).toBe(2000)
   })
 
   it('deletes by id and cancels a delete of a vanished row', async () => {
     const current = { id: 't1', ...row }
     const db = fakeDb({ pending_changes: [pending({ kind: 'delete', target_id: 't1', payload: null, snapshot: current })], transactions: [current] })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatch(/^Saved\./)
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatchObject({ ok: true, text: expect.stringMatching(/^Saved\./) })
     expect(db.tables.transactions).toHaveLength(0)
     const db2 = fakeDb({ pending_changes: [pending({ kind: 'delete', target_id: 't1', payload: null, snapshot: current })], transactions: [] })
-    expect(await confirmChange(db2, 'p1', '2026-12-13')).toMatch(/changed in the app/)
+    expect((await confirmChange(db2, 'p1', '2026-12-13')).text).toMatch(/changed in the app/)
   })
 
   it('0 rows affected on update or delete cancels instead of saying Saved', async () => {
@@ -144,7 +148,7 @@ describe('confirmChange', () => {
         { pending_changes: [pending({ kind, target_id: 't1', payload: kind === 'edit' ? { ...row, amount_cents: 2000 } : null, snapshot: current })], transactions: [current] },
         { zeroRows: true },
       )
-      const msg = await confirmChange(db, 'p1', '2026-12-13')
+      const msg = (await confirmChange(db, 'p1', '2026-12-13')).text
       expect(msg).toBe('That transaction changed in the app since; nothing was saved.')
       expect(db.tables.pending_changes[0].status).toBe('cancelled')
     }
@@ -152,28 +156,28 @@ describe('confirmChange', () => {
 
   it('an add is saved with the proposal id; a duplicate-key retry counts as saved', async () => {
     const db = fakeDb({ pending_changes: [pending({})], transactions: [{ id: 'p1', ...row }] })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatch(/^Saved\./)
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toMatchObject({ ok: true, text: expect.stringMatching(/^Saved\./) })
     expect(db.tables.transactions).toHaveLength(1)
     const db2 = fakeDb({ pending_changes: [pending({})], transactions: [] })
-    await confirmChange(db2, 'p1', '2026-12-13')
+    expect((await confirmChange(db2, 'p1', '2026-12-13')).ok).toBe(true)
     expect(db2.tables.transactions[0].id).toBe('p1')
   })
 
   it('a pending, unexpired proposal that cannot be claimed is still being saved', async () => {
     const db = fakeDb({ pending_changes: [pending({})] }, { failClaim: true })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toBe('That proposal is still being saved; try again in a moment.')
+    expect((await confirmChange(db, 'p1', '2026-12-13')).text).toBe('That proposal is still being saved; try again in a moment.')
   })
 
   it('puts the proposal back to pending when the save fails', async () => {
     const db = fakeDb({ pending_changes: [pending({})], transactions: [] }, { fail: { 'transactions.insert': 'boom' } })
-    expect(await confirmChange(db, 'p1', '2026-12-13')).toBe("Couldn't save: boom")
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: "Couldn't save: boom" })
     expect(db.tables.pending_changes[0].status).toBe('pending')
   })
 
   it('cancels when the rules now refuse it', async () => {
     ctxRef.ctx.accounts[0].balance_cents = 500
     const db = fakeDb({ pending_changes: [pending({})], transactions: [] })
-    const msg = await confirmChange(db, 'p1', '2026-12-13')
+    const msg = (await confirmChange(db, 'p1', '2026-12-13')).text
     expect(msg).not.toMatch(/^Saved/)
     expect(db.tables.pending_changes[0].status).toBe('cancelled')
     expect(db.calls.some((c) => c.op === 'insert' && c.table === 'transactions')).toBe(false)
@@ -185,7 +189,7 @@ describe('confirmChange', () => {
     it('calls the rpc with the due date and the next one', async () => {
       ctxRef.ctx.recurring = [entry]
       const db = fakeDb({ pending_changes: [pending({ kind: 'pay_recurring', target_id: 'r1', payload, snapshot: entry })] })
-      expect(await confirmChange(db, 'p1', '2026-12-13')).toMatch(/^Saved\./)
+      expect(await confirmChange(db, 'p1', '2026-12-13')).toMatchObject({ ok: true, text: expect.stringMatching(/^Saved\./) })
       expect(db.calls.find((c) => c.rpc).args).toEqual({
         p_payment_id: 'r1', p_due: '2026-12-15', p_amount_cents: 1299, p_account_id: 'a1', p_date: '2026-12-13', p_next_due: '2027-01-15', p_goal_id: null,
       })
@@ -193,7 +197,7 @@ describe('confirmChange', () => {
     it('cancels when the entry moved on or is paused', async () => {
       ctxRef.ctx.recurring = [{ ...entry, next_due: '2027-01-15' }]
       const db = fakeDb({ pending_changes: [pending({ kind: 'pay_recurring', target_id: 'r1', payload, snapshot: entry })] })
-      expect(await confirmChange(db, 'p1', '2026-12-13')).toBe('That recurring entry changed since; nothing was saved.')
+      expect((await confirmChange(db, 'p1', '2026-12-13')).text).toBe('That recurring entry changed since; nothing was saved.')
       expect(db.calls.some((c) => c.rpc)).toBe(false)
       expect(db.tables.pending_changes[0].status).toBe('cancelled')
     })
@@ -217,9 +221,9 @@ describe('saveProposal / cancelChange', () => {
   })
   it('cancels a pending one only', async () => {
     const db = fakeDb({ pending_changes: [pending({}), pending({ id: 'p2', status: 'done' })] })
-    expect(await cancelChange(db, 'p1')).toBe('Cancelled. Nothing was saved.')
+    expect(await cancelChange(db, 'p1')).toEqual({ ok: true, text: 'Cancelled. Nothing was saved.' })
     expect(db.tables.pending_changes[0].status).toBe('cancelled')
-    expect(await cancelChange(db, 'p2')).toBe('Already saved.')
-    expect(await cancelChange(db, 'zz')).toBe('No such proposal.')
+    expect(await cancelChange(db, 'p2')).toEqual({ ok: false, text: 'Already saved.' })
+    expect((await cancelChange(db, 'zz')).text).toBe('No such proposal.')
   })
 })

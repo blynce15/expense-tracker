@@ -154,22 +154,22 @@ function rowLine(t, ctx) {
 
 export async function findTransactions(db, ctx, f = {}) {
   const limit = Math.min(Math.max(Math.trunc(Number(f.limit)) || 30, 1), 200)
-  for (const k of ['from', 'to']) if (f[k] && !isDate(f[k])) return `"${f[k]}" isn't a valid date. Use YYYY-MM-DD.`
+  for (const k of ['from', 'to']) if (f[k] && !isDate(f[k])) return { error: `"${f[k]}" isn't a valid date. Use YYYY-MM-DD.` }
   const types = f.types ? (typeof f.types === 'string' ? f.types.split(',') : [].concat(f.types)).map((t) => String(t).trim()).filter(Boolean) : null
-  if (types && types.some((t) => !TYPES.includes(t))) return `Types must be from: ${TYPES.join(', ')}.`
+  if (types && types.some((t) => !TYPES.includes(t))) return { error: `Types must be from: ${TYPES.join(', ')}.` }
   let min, max
   if (f.min != null) (min = toCents(f.min)), (min = min.error ? null : min.cents)
   if (f.max != null) (max = toCents(f.max)), (max = max.error ? null : max.cents)
-  if ((f.min != null && min == null) || (f.max != null && max == null)) return 'min and max must be amounts like 12,50.'
+  if ((f.min != null && min == null) || (f.max != null && max == null)) return { error: 'min and max must be amounts like 12,50.' }
   let account, category
   if (f.account) {
     const r = resolve(ctx.accounts, f.account, 'account')
-    if (r.error) return r.error
+    if (r.error) return { error: r.error }
     account = r.item.id
   }
   if (f.category) {
     const r = resolve(ctx.allCategories ?? ctx.categories, f.category, 'category')
-    if (r.error) return r.error
+    if (r.error) return { error: r.error }
     category = r.item.id
   }
   let q = db.from('transactions').select('id, type, amount_cents, date, account_id, to_account_id, category_id, note', { count: 'exact' })
@@ -182,15 +182,15 @@ export async function findTransactions(db, ctx, f = {}) {
   if (min != null) q = q.gte('amount_cents', min)
   if (max != null) q = q.lte('amount_cents', max)
   const { data, error, count } = await q.order('date', { ascending: false }).order('created_at', { ascending: false }).limit(limit)
-  if (error) return `Couldn't read transactions: ${error.message}`
+  if (error) return { error: `Couldn't read transactions: ${error.message}` }
   if (!data.length) return 'No transactions match.'
   const head = count > data.length ? `${count} transactions match; showing the newest ${data.length}.` : `${count} transaction${count === 1 ? '' : 's'} match.`
   return `${head}\n${data.map((t) => rowLine(t, ctx)).join('\n')}`
 }
 
 export async function spendingSummary(db, ctx, { from, to } = {}) {
-  if (!isDate(from) || !isDate(to)) return 'from and to must be dates like 2026-12-01.'
-  if (from > to) return 'from must not be after to.'
+  if (!isDate(from) || !isDate(to)) return { error: 'from and to must be dates like 2026-12-01.' }
+  if (from > to) return { error: 'from must not be after to.' }
   const rows = await fetchAll(() =>
     db.from('transactions').select('type, amount_cents, date, category_id, note').gte('date', from).lte('date', to),
   )
