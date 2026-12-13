@@ -31,8 +31,10 @@ import * as goal from './goal.js'
 import * as recurring from './recurring.js'
 import * as pension from './pension.js'
 import * as broker_cash from './broker-cash.js'
+import * as account from './account.js'
+import * as category from './category.js'
 
-export const AREAS = { goal, recurring, pension, broker_cash }
+export const AREAS = { goal, recurring, pension, broker_cash, account, category }
 
 export function proposeIn(kind, input, ctx, extras) {
   const area = AREAS[kind]
