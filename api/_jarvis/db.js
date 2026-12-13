@@ -20,7 +20,7 @@ export async function loadContext(db, today) {
   const [accountRows, changes, categories, goals, moves, recurring, settings, lastUsed, named] = await Promise.all([
     db.from('accounts').select('*').order('created_at'),
     db.rpc('account_balances'),
-    db.from('categories').select('id, name, icon, color, kind, archived, sort_order').eq('archived', false).order('sort_order').order('created_at'),
+    db.from('categories').select('id, name, icon, color, kind, archived, sort_order').order('sort_order').order('created_at'),
     db.from('savings_goals').select('*').order('created_at'),
     fetchAll(() => db.from('goal_moves').select('*')),
     db.from('recurring_payments').select('*').order('next_due').order('name'),
@@ -53,6 +53,7 @@ export async function loadContext(db, today) {
       )
     : []
 
+  const allCategories = check(categories)
   const profile = check(settings)
   // Same rule as defaultAccountId in src/lib/lookups.js: pinned, else last used, else the first active one
   const active = accounts.filter((a) => !a.archived)
@@ -63,7 +64,8 @@ export async function loadContext(db, today) {
   return {
     today,
     accounts,
-    categories: check(categories),
+    categories: allCategories.filter((c) => !c.archived),
+    allCategories,
     goalsState: { accounts, transactions, moves, goals: check(goals) },
     recurring: check(recurring),
     defaultAccountId,

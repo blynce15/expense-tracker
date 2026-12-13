@@ -35,6 +35,14 @@ describe('summarize', () => {
   })
 })
 
+describe('summarize with archived categories', () => {
+  it('names an archived category', () => {
+    const cats = [{ id: 'old', name: 'Old hobby', kind: 'expense', archived: true }]
+    const s = summarize([{ type: 'expense', amount_cents: 500, date: '2026-12-02', category_id: 'old', note: 'x' }], cats, '2026-12-01', '2026-12-31')
+    expect(s.by_category[0].name).toBe('Old hobby')
+  })
+})
+
 describe('overviewFrom', () => {
   const ctx = {
     today: '2026-12-10',

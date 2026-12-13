@@ -57,7 +57,7 @@ export function overviewFrom(ctx, periodExpenses, monthRows, usualMonthCents) {
   const { today } = ctx
   const live = ctx.accounts.filter((a) => !a.archived)
   const total = live.reduce((s, a) => s + a.balance_cents, 0)
-  const lines = ['ACCOUNTS', ...live.map((a) => `- [${a.id}] ${a.name} (${a.type}): ${formatCents(a.balance_cents)}`), `Total: ${formatCents(total)}`]
+  const lines = ['ACCOUNTS', ...live.map((a) => `- [${a.id}] ${a.name} (${a.type}): ${formatCents(a.balance_cents)}`), `Total in accounts: ${formatCents(total)}`]
 
   const period = budgetPeriod(today, ctx.budgetStartDay ?? 1)
   const b = computeBudget(ctx.accounts, periodExpenses, period)
@@ -147,7 +147,7 @@ const TYPES = ['expense', 'income', 'transfer', 'invest', 'divest']
 
 function rowLine(t, ctx) {
   const acc = (id) => ctx.accounts.find((a) => a.id === id)?.name ?? '?'
-  const cat = t.category_id ? ctx.categories.find((c) => c.id === t.category_id)?.name : null
+  const cat = t.category_id ? (ctx.allCategories ?? ctx.categories).find((c) => c.id === t.category_id)?.name : null
   const where = t.type === 'transfer' ? `${acc(t.account_id)} → ${acc(t.to_account_id)}` : acc(t.account_id)
   return `[${t.id}] ${dayLabel(t.date, ctx.today)} · ${t.type} ${formatCents(t.amount_cents)} · ${t.note?.trim() || '(no name)'}${cat ? ` · ${cat}` : ''} · ${where}`
 }
@@ -155,7 +155,7 @@ function rowLine(t, ctx) {
 export async function findTransactions(db, ctx, f = {}) {
   const limit = Math.min(Math.max(Math.trunc(Number(f.limit)) || 30, 1), 200)
   for (const k of ['from', 'to']) if (f[k] && !isDate(f[k])) return `"${f[k]}" isn't a valid date. Use YYYY-MM-DD.`
-  const types = f.types ? [].concat(f.types) : null
+  const types = f.types ? (typeof f.types === 'string' ? f.types.split(',') : [].concat(f.types)).map((t) => String(t).trim()).filter(Boolean) : null
   if (types && types.some((t) => !TYPES.includes(t))) return `Types must be from: ${TYPES.join(', ')}.`
   let min, max
   if (f.min != null) (min = toCents(f.min)), (min = min.error ? null : min.cents)
@@ -168,7 +168,7 @@ export async function findTransactions(db, ctx, f = {}) {
     account = r.item.id
   }
   if (f.category) {
-    const r = resolve(ctx.categories, f.category, 'category')
+    const r = resolve(ctx.allCategories ?? ctx.categories, f.category, 'category')
     if (r.error) return r.error
     category = r.item.id
   }
@@ -194,7 +194,7 @@ export async function spendingSummary(db, ctx, { from, to } = {}) {
   const rows = await fetchAll(() =>
     db.from('transactions').select('type, amount_cents, date, category_id, note').gte('date', from).lte('date', to),
   )
-  const s = summarize(rows, ctx.categories, from, to)
+  const s = summarize(rows, ctx.allCategories ?? ctx.categories, from, to)
   const lines = [
     `${dayLabel(from, ctx.today)} to ${dayLabel(to, ctx.today)}`,
     `Income: ${formatCents(s.income_cents)}`,
@@ -203,7 +203,7 @@ export async function spendingSummary(db, ctx, { from, to } = {}) {
     '(Transfers and investing are not counted.)',
     '',
     'BY CATEGORY',
-    ...(s.by_category.map((c) => `- ${c.name}: ${formatCents(c.cents)} · ${Math.round(c.share * 100)}% · ${c.count}×`) || []),
+    ...(s.by_category.map((c) => `- ${c.name}: ${formatCents(c.cents)} · ${Math.round(c.share * 100)}% · ${c.count}×`)),
   ]
   if (!s.by_category.length) lines.push('None.')
   lines.push('', 'TOP PLACES', ...s.top_places.slice(0, 5).map((p) => `- ${p.name}: ${formatCents(p.cents)} · ${p.count}×`))
