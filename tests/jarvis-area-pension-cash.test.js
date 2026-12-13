@@ -96,8 +96,8 @@ describe('pension add', () => {
   it('only the first entry so far: put-ins start at 0, explicit amounts (also 0) win', () => {
     const first = pension({ action: 'add', value: 100, units: 1 }, pensionExtras([E('e0', '2026-11-30', 90000, 90000, 0, 1)]))
     expect(first.payload.row).toMatchObject({ put_in_cents: 0, company_put_in_cents: 0 })
-    const p = pension({ action: 'add', value: 5600, you_put_in: 0, company_put_in: '25' })
-    expect(p.payload.row).toMatchObject({ put_in_cents: 0, company_put_in_cents: 2500, units: 0 })
+    const p = pension({ action: 'add', value: 5600, you_put_in: 0, company_put_in: '25', units: 106 })
+    expect(p.payload.row).toMatchObject({ put_in_cents: 0, company_put_in_cents: 2500, units: 106 })
   })
 
   it('refuses without a fund, for a month that has an entry, bad numbers, future date', () => {
@@ -109,6 +109,10 @@ describe('pension add', () => {
     expect(pension({ action: 'add', value: 100, units: -1 }).error).toMatch(/Units/)
     expect(pension({ action: 'add', value: 100, date: '2027-01-05' }).error).toMatch(/future/)
     expect(pension({ action: 'add', value: 100, date: '2026-02-30' }).error).toMatch(/valid date/)
+    expect(pension({ action: 'add', value: 100 }).error).toBe('How many units do you hold now?')
+    expect(pension({ action: 'add', value: 100, units: 0 }).error).toMatch(/above 0/)
+    expect(pension({ action: 'add', value: 100, units: 1, date: '2026-08-05' }).error).toMatch(/before your first pension entry \(2026-09-30\)/)
+    expect(pension({ action: 'edit', month: '2026-11', units: 0 }).error).toMatch(/above 0/)
     expect(pension({ action: 'nope' }).error).toMatch(/add or edit/)
   })
 
@@ -124,7 +128,7 @@ describe('pension add', () => {
   })
 
   it('the app saving this month first is a refusal, not "Saved."', async () => {
-    const pc = toPending('p1', pension({ action: 'add', value: 5600 }))
+    const pc = toPending('p1', pension({ action: 'add', value: 5600, units: 105 }))
     const db = fakeDb([pc], { entries: [...ENTRIES, E('mine', '2026-12-02', 550000, 0, 0, 105)] })
     const r = await confirmChange(db, 'p1', TODAY)
     expect(r).toEqual({ ok: false, text: 'This month already has an update — edit it instead.' })
@@ -133,7 +137,7 @@ describe('pension add', () => {
   })
 
   it('the fund removed in the app meanwhile is refused', async () => {
-    const pc = toPending('p1', pension({ action: 'add', value: 5600 }))
+    const pc = toPending('p1', pension({ action: 'add', value: 5600, units: 105 }))
     const db = fakeDb([pc], { entries: ENTRIES, answers: { ...ANSWERS, pension: null } })
     expect((await confirmChange(db, 'p1', TODAY)).text).toMatch(/Set up the pension in the app first/)
   })
@@ -235,6 +239,34 @@ describe('broker cash', () => {
     const db2 = fakeDb([toPending('p2', add2)], { answers: { ...ANSWERS, name: 'New name', brokerCash: [EUR] } })
     expect((await confirmChange(db2, 'p2', TODAY)).ok).toBe(true)
     expect(db2.t.user_settings[0].answers.name).toBe('New name')
+  })
+
+  it('apply re-reads right before writing: a new name is kept, a changed brokerCash is refused', async () => {
+    const change = (db, mutate) => {
+      const from = db.from.bind(db)
+      let reads = 0
+      db.from = (n) => {
+        const b = from(n)
+        if (n === 'user_settings') {
+          const ms = b.maybeSingle
+          b.maybeSingle = () => { if (++reads === 2) mutate(db.t.user_settings[0].answers); return ms() }
+        }
+        return b
+      }
+      return db
+    }
+    const add = cash({ action: 'add', currency: 'EUR', amount: 75 }, [EUR])
+    const db = change(fakeDb([toPending('p1', add)], { answers: { ...ANSWERS, brokerCash: [EUR] } }), (a) => { a.name = 'Renamed' })
+    expect((await confirmChange(db, 'p1', TODAY)).ok).toBe(true)
+    expect(db.t.user_settings[0].answers.name).toBe('Renamed')
+    expect(db.t.user_settings[0].answers.brokerCash).toHaveLength(2)
+
+    const pc = toPending('p2', add)
+    const db2 = change(fakeDb([pc], { answers: { ...ANSWERS, brokerCash: [EUR] } }), (a) => { a.brokerCash = [] })
+    const r = await confirmChange(db2, 'p2', TODAY)
+    expect(r.ok).toBe(false)
+    expect(db2.upserts).toHaveLength(0)
+    expect(db2.t.user_settings[0].answers.brokerCash).toEqual([])
   })
 
   it('two unnamed entries of one currency can be told apart by the short id', () => {

@@ -3,6 +3,7 @@ import { loadContext } from './db.js'
 import { checkChange, payRowFor } from './propose.js'
 import { loadExtras } from './extras.js'
 import { AREAS } from './areas/index.js'
+import { sameValue } from './same.js'
 
 const FIELDS = ['type', 'amount_cents', 'date', 'account_id', 'to_account_id', 'category_id', 'note', 'goal_id']
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -10,16 +11,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const changedTx = 'That transaction changed in the app since; nothing was saved.'
 const changedArea = 'That changed in the app since; nothing was saved.'
 const changedRec = 'That recurring entry changed since; nothing was saved.'
-
-// Deep equality that ignores key order (jsonb reorders keys) and treats null and missing as equal.
-function sameValue(a, b) {
-  if (a == null || b == null) return (a ?? null) === (b ?? null)
-  if (typeof a !== 'object' || typeof b !== 'object') return a === b
-  if (Array.isArray(a) !== Array.isArray(b)) return false
-  if (Array.isArray(a)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]))
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
-  return [...keys].every((k) => sameValue(a[k], b[k]))
-}
 
 const fail = (text) => ({ ok: false, text })
 

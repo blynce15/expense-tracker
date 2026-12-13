@@ -32,7 +32,7 @@ function putCents(amount, label) {
 
 function unitsOf(u) {
   const n = typeof u === 'number' ? u : Number(String(u).trim().replace(',', '.'))
-  if (!Number.isFinite(n) || n < 0 || n > 1e12) return { error: 'Units must be a number, 0 or more.' }
+  if (!Number.isFinite(n) || n <= 0 || n > 1e12) return { error: 'Units must be a number above 0.' }
   return { units: n }
 }
 
@@ -74,6 +74,8 @@ function proposeAdd(input, ctx, extras) {
   if (!validDate(date)) return { error: `"${date}" isn't a valid date. Use YYYY-MM-DD, for example 2026-12-13.` }
   if (date > ctx.today) return { error: "An update can't be dated in the future." }
   if (entryForMonth(entries, date)) return { error: MONTH_TAKEN }
+  const first = [...entries].sort((a, b) => (a.date < b.date ? -1 : 1))[0]
+  if (first && date < first.date) return { error: `That is before your first pension entry (${first.date}). Updates go after it.` }
   const v = toCents(input.value)
   if (v.error) return { error: `Value: ${v.error}` }
   const last = lastPutIn(entries, date)
@@ -89,12 +91,10 @@ function proposeAdd(input, ctx, extras) {
     if (r.error) return r
     company = r.cents
   }
-  let units = 0
-  if (input.units !== undefined) {
-    const u = unitsOf(input.units)
-    if (u.error) return u
-    units = u.units
-  }
+  if (input.units === undefined || input.units === null) return { error: 'How many units do you hold now?' }
+  const u = unitsOf(input.units)
+  if (u.error) return u
+  const units = u.units
   const row = { date, value_cents: v.cents, put_in_cents: you, company_put_in_cents: company, units }
   return { kind, target_id: null, payload: { action: 'add', row }, snapshot: null, preview: lines(fund, entries, row, 'Pension update for').join('\n') }
 }

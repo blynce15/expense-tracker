@@ -1,5 +1,6 @@
 import { CURRENCIES, formatIn, toEuroCents, withAmount, formatCents } from '../../../src/lib/rules/index.js'
 import { resolve, toCents } from '../match.js'
+import { sameValue } from '../same.js'
 
 // Cash at the brokers (Investments → Portfolio → Cash, CashSheet in src/screens/Portfolio.jsx).
 // Not table rows: the list lives in user_settings.answers.brokerCash, next to the name, photo, getquin link,
@@ -103,7 +104,10 @@ export function check() {
   return null
 }
 
-export async function apply(db, p, fresh) {
+export async function apply(db, p) {
+  // Read once more right before writing (the confirm did other work since its first read)
+  const fresh = await current(db, p)
+  if (p.snapshot != null && !sameValue(fresh.brokerCash, p.snapshot)) return { error: 'That changed in the app since; nothing was saved.' }
   const list = fresh.brokerCash
   const { action, entry_id: id } = p.payload
   let next
