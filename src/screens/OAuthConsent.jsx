@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
 import Login from './Login'
@@ -25,12 +25,24 @@ function Shell({ children }) {
   )
 }
 
+// Host of the address the approval sends the owner back to (raw text if it can't be read)
+function hostOf(uri) {
+  try {
+    return new URL(uri).host
+  } catch {
+    return String(uri ?? '')
+  }
+}
+
+const isClaudeHost = (host) => /^([a-z0-9-]+\.)*claude\.(ai|com)$/i.test(host.split(':')[0])
+
 function Consent({ email }) {
   const id = authorizationId()
   // undefined = loading, otherwise { details } or { error }
   const [state, setState] = useState(undefined)
   const [busy, setBusy] = useState(null) // 'allow' | 'deny'
   const [failed, setFailed] = useState(null)
+  const deciding = useRef(false)
 
   useEffect(() => {
     if (!id) {
@@ -54,6 +66,8 @@ function Consent({ email }) {
   }, [id])
 
   async function decide(kind) {
+    if (deciding.current) return
+    deciding.current = true
     setBusy(kind)
     setFailed(null)
     try {
@@ -64,10 +78,11 @@ function Consent({ email }) {
     } catch (e) {
       setFailed(e?.message ?? String(e))
       setBusy(null)
+      deciding.current = false
     }
   }
 
-  if (state === undefined || state?.details?.redirect_url) return null
+  if (state === undefined || (state?.details?.redirect_url && !state.details.authorization_id)) return null
 
   if (state.error) {
     return (
@@ -81,11 +96,25 @@ function Consent({ email }) {
   }
 
   const { details } = state
-  const name = details.client?.name || 'An app'
+  const name = details.client?.name || ''
+  const host = hostOf(details.redirect_uri)
+  const foreign = !isClaudeHost(host)
+  const allowClass = foreign
+    ? 'border border-line bg-card text-ink'
+    : 'bg-cobalt text-white'
+  const denyClass = foreign
+    ? 'bg-cobalt text-white'
+    : 'border border-line bg-card text-ink'
   return (
     <Shell>
-      <h1 className="h-section text-center">Connect Claude to LynxOS</h1>
-      <p className="mt-2 mb-6 text-center text-[15px] text-muted">{name} wants to use your LynxOS data.</p>
+      <h1 className="h-section text-center">Connect {name || 'this app'} to LynxOS</h1>
+      <p className="mt-2 text-center text-[15px] text-muted">{name || 'This app'} wants to use your LynxOS data.</p>
+      <p className="mt-1 mb-6 text-center text-sm break-words text-muted">It will send you back to {host}</p>
+      {foreign && (
+        <div className="mb-4 rounded-[24px] bg-warn-bg p-4 shadow-card">
+          <p className="text-[15px] font-semibold text-loss">This isn't Claude. Only allow if you started this yourself.</p>
+        </div>
+      )}
       <div className="rounded-[24px] bg-card p-4 shadow-card">
         <ul className="space-y-3 text-[15px] text-ink">
           <li className="flex gap-3">
@@ -104,15 +133,15 @@ function Consent({ email }) {
         <button
           onClick={() => decide('allow')}
           disabled={!!busy}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-cobalt py-3.5 text-base font-semibold text-white disabled:opacity-60"
+          className={`flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-base font-semibold disabled:opacity-60 ${allowClass}`}
         >
-          {busy === 'allow' && <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
+          {busy === 'allow' && <span className="size-4 animate-spin rounded-full border-2 border-current/40 border-t-current" />}
           Allow
         </button>
         <button
           onClick={() => decide('deny')}
           disabled={!!busy}
-          className="w-full rounded-xl border border-line bg-card py-3.5 text-base font-semibold text-ink disabled:opacity-60"
+          className={`w-full rounded-xl py-3.5 text-base font-semibold disabled:opacity-60 ${denyClass}`}
         >
           Deny
         </button>
