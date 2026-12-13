@@ -29,8 +29,10 @@
 // A refusal or a changed target cancels the proposal; an error puts it back to pending.
 import * as goal from './goal.js'
 import * as recurring from './recurring.js'
+import * as pension from './pension.js'
+import * as broker_cash from './broker-cash.js'
 
-export const AREAS = { goal, recurring }
+export const AREAS = { goal, recurring, pension, broker_cash }
 
 export function proposeIn(kind, input, ctx, extras) {
   const area = AREAS[kind]
