@@ -9,20 +9,24 @@
 //                                (broker cash entries, a pension month) and then payload says which one.
 //   check(ctx, extras, proposal, fresh) -> a refusal sentence, or null when the rules allow it
 //   apply(db, proposal, fresh) -> Promise<{ error } | {}>   (error = a message string or { message })
+// current() and apply() must THROW on a database error (never return null for a failed read): the
+// confirm's outer catch then puts the proposal back to pending. null from current() means "not there".
 // Optional:
-//   snapshotOf(fresh)         -> what must be unchanged since proposing. When the proposal's snapshot is
-//                                not null, the framework compares JSON of proposal.snapshot with
-//                                JSON of snapshotOf(fresh) (default: fresh itself). A different one cancels
-//                                with "That changed in the app since; nothing was saved."
+//   snapshotOf(fresh)         -> what must be unchanged since proposing. Whenever the proposal's snapshot is
+//                                not null (creates included, e.g. the brokerCash list as it was), the framework
+//                                compares it with snapshotOf(fresh) (default: fresh itself) by deep equality that
+//                                ignores key order and treats null = missing. A difference cancels with
+//                                "That changed in the app since; nothing was saved." apply receives fresh.
 //   creates(proposal)         -> true for a create (default: payload.action === 'create').
+//   isSaved(proposal, fresh)  -> true when the create already went through (default: fresh?.id === proposal.id).
 //
-// Creates: the proposal id is the new row's id. For a create, current() returns the row whose id is
-// proposal.id (or null when it does not exist yet). An existing row means an earlier confirm already saved
-// it, so confirm answers "Saved." and does not apply again. Creates have snapshot null.
+// Creates: the proposal id is the new row's id. current() returns whatever the area needs to re-check (for a
+// create it may be the row with id = proposal.id, or other data, or null). Only isSaved() true answers "Saved."
+// without applying; otherwise check() runs (e.g. one pension entry per month refuses a second).
 // Edits and removals: current() returns null when the target is gone, which counts as changed.
 //
-// confirm_change order: claim -> current -> (create exists? "Saved.") -> snapshot -> check -> apply.
-// A refusal or a changed target cancels the proposal; an apply error puts it back to pending.
+// confirm_change order: claim -> current -> (create already saved? "Saved.") -> snapshot -> extras -> check -> apply.
+// A refusal or a changed target cancels the proposal; an error puts it back to pending.
 export const AREAS = {}
 
 export function proposeIn(kind, input, ctx, extras) {

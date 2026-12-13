@@ -142,4 +142,40 @@ describe('confirmChange with an area', () => {
     const db = fakeDb([pending({ kind: 'mystery' })])
     expect((await confirmChange(db, 'p1', '2026-12-13')).text).toBe('Unknown change "mystery".')
   })
+
+  it('compares snapshots ignoring key order and null vs missing', async () => {
+    area.current = vi.fn(async () => ({ b: 2, a: { y: 1, x: 'z' }, list: [{ q: 1, r: null }] }))
+    const snap = { a: { x: 'z', y: 1, extra: null }, b: 2, list: [{ r: null, q: 1 }], gone: null }
+    const db = fakeDb([pending({ snapshot: snap })])
+    expect((await confirmChange(db, 'p1', '2026-12-13')).ok).toBe(true)
+    area.current = vi.fn(async () => ({ b: 3, a: { y: 1, x: 'z' } }))
+    const db2 = fakeDb([pending({ snapshot: { a: { x: 'z', y: 1 }, b: 2 } })])
+    expect((await confirmChange(db2, 'p1', '2026-12-13')).ok).toBe(false)
+  })
+
+  it('a create whose current row has another id is not "Saved": check runs', async () => {
+    area.current = vi.fn(async () => ({ id: 'other' }))
+    area.check = vi.fn(() => 'Already one for that month.')
+    const db = fakeDb([pending({ payload: { action: 'create' }, snapshot: null })])
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: 'Already one for that month.' })
+    expect(area.apply).not.toHaveBeenCalled()
+  })
+
+  it('creates with a snapshot are compared too', async () => {
+    area.current = vi.fn(async () => ({ list: [1, 2] }))
+    const db = fakeDb([pending({ payload: { action: 'create' }, snapshot: { list: [1] } })])
+    expect((await confirmChange(db, 'p1', '2026-12-13')).text).toBe('That changed in the app since; nothing was saved.')
+    expect(area.apply).not.toHaveBeenCalled()
+    area.current = vi.fn(async () => ({ list: [1] }))
+    const db2 = fakeDb([pending({ payload: { action: 'create' }, snapshot: { list: [1] } })])
+    expect((await confirmChange(db2, 'p1', '2026-12-13')).ok).toBe(true)
+  })
+
+  it('current throwing puts the proposal back to pending', async () => {
+    area.current = vi.fn(async () => { throw new Error('db down') })
+    const db = fakeDb([pending({})])
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: "Couldn't save: db down" })
+    expect(db.rows[0].status).toBe('pending')
+    expect(area.apply).not.toHaveBeenCalled()
+  })
 })

@@ -11,6 +11,16 @@ const changedTx = 'That transaction changed in the app since; nothing was saved.
 const changedArea = 'That changed in the app since; nothing was saved.'
 const changedRec = 'That recurring entry changed since; nothing was saved.'
 
+// Deep equality that ignores key order (jsonb reorders keys) and treats null and missing as equal.
+function sameValue(a, b) {
+  if (a == null || b == null) return (a ?? null) === (b ?? null)
+  if (typeof a !== 'object' || typeof b !== 'object') return a === b
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  if (Array.isArray(a)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]))
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((k) => sameValue(a[k], b[k]))
+}
+
 const fail = (text) => ({ ok: false, text })
 
 const sameRow = (a, b) => FIELDS.every((f) => (a?.[f] ?? null) === (b?.[f] ?? null))
@@ -92,17 +102,16 @@ export async function confirmChange(db, id, today) {
     const area = AREAS[p.kind]
     if (area) {
       // see the contract at the top of areas/index.js
-      const extras = await loadExtras(db, ctx, { portfolio: false })
       const fresh = await area.current(db, p)
       const creates = area.creates ? area.creates(p) : p.payload?.action === 'create'
-      if (creates && fresh) return { ok: true, text: 'Saved.' }
-      if (!creates) {
-        if (!fresh) return cancel(changedArea)
-        if (p.snapshot != null) {
-          const now = area.snapshotOf ? area.snapshotOf(fresh) : fresh
-          if (JSON.stringify(now) !== JSON.stringify(p.snapshot)) return cancel(changedArea)
-        }
+      const saved = area.isSaved ? area.isSaved(p, fresh) : fresh?.id === p.id
+      if (creates && saved) return { ok: true, text: 'Saved.' }
+      if (!creates && !fresh) return cancel(changedArea)
+      if (p.snapshot != null) {
+        const now = area.snapshotOf ? area.snapshotOf(fresh) : fresh
+        if (!sameValue(now, p.snapshot)) return cancel(changedArea)
       }
+      const extras = await loadExtras(db, ctx, { portfolio: false })
       const problem = area.check(ctx, extras, p, fresh)
       if (problem) return cancel(problem)
       const res = await area.apply(db, p, fresh)
