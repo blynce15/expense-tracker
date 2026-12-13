@@ -10,7 +10,7 @@ import { MiniCard, shade } from '../components/BankCard'
 import { checkOverdraft } from '../lib/balances'
 import { formatDay, formatDayMonth, todayISO } from '../lib/dates'
 import { goalColor, goalTextColor } from '../lib/goalColors'
-import { fetchGoalsState, goalHistory, goalProblem, moveBetweenGoals, savingsAccounts, transactionGoalProblem } from '../lib/goals'
+import { fetchGoalsState, goalHistory, goalPace, goalProblem, moveBetweenGoals, savingsAccounts, transactionGoalProblem } from '../lib/goals'
 import { centsToPad, formatCents, formatTyping, PAD_KEYS, parseToCents, pressKey } from '../lib/money'
 import { recall, remember } from '../lib/memory'
 import { supabase } from '../lib/supabase'
@@ -34,23 +34,12 @@ function formatMonthYear(iso) {
   return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }).replace('Sept', 'Sep')
 }
 
-// Whole months left until the deadline (at least 1 while it's still ahead)
-function monthsLeft(deadline) {
-  const [ty, tm, td] = todayISO().split('-').map(Number)
-  const [y, m, d] = deadline.split('-').map(Number)
-  let months = (y - ty) * 12 + (m - tm)
-  if (d > td) months += 1
-  return months
-}
-
 // e.g. "€125,00 a month to reach it by 31 Dec 2026"
 function pace(goal) {
-  const left = goal.target_cents - goal.saved_cents
-  if (left <= 0 || !goal.deadline) return null
-  const months = monthsLeft(goal.deadline)
-  if (months <= 0) return { overdue: true, text: `Deadline passed (${formatDeadline(goal.deadline)})` }
-  const perMonth = Math.ceil(left / months)
-  return { perMonth, text: `${formatCents(perMonth)} a month to reach it by ${formatDeadline(goal.deadline)}` }
+  const p = goalPace(goal, goal.saved_cents)
+  if (!p) return null
+  if (p.overdue) return { overdue: true, text: `Deadline passed (${formatDeadline(goal.deadline)})` }
+  return { perMonth: p.perMonth, text: `${formatCents(p.perMonth)} a month to reach it by ${formatDeadline(goal.deadline)}` }
 }
 
 // "€2.400" (no cents), for compact lines

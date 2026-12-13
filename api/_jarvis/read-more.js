@@ -7,6 +7,8 @@ import {
   formatCents,
   formatIn,
   goalHistory,
+  goalPace,
+  recurringChanges,
   holdings,
   incomeSources,
   isPensionDue,
@@ -187,17 +189,13 @@ export async function getPension(db, ctx, { extras } = {}) {
 
 // ---------- one goal ----------
 
-// Same as the Savings page: what to save per month to make the deadline
+// Same rule as the Savings page (goalPace in src/lib/rules/goals.js)
 function paceOf(goal, money, today) {
-  const left = goal.target_cents - money
-  if (left <= 0) return 'Target reached.'
+  if (goal.target_cents - money <= 0) return 'Target reached.'
   if (!goal.deadline) return 'No deadline.'
-  const [ty, tm, td] = today.split('-').map(Number)
-  const [y, m, d] = goal.deadline.split('-').map(Number)
-  let months = (y - ty) * 12 + (m - tm)
-  if (d > td) months += 1
-  if (months <= 0) return `Deadline passed (${dateLabel(goal.deadline)}).`
-  return `${e(Math.ceil(left / months))} a month to reach it by ${dateLabel(goal.deadline)}.`
+  const p = goalPace(goal, money, today)
+  if (p.overdue) return `Deadline passed (${dateLabel(goal.deadline)}).`
+  return `${e(p.perMonth)} a month to reach it by ${dateLabel(goal.deadline)}.`
 }
 
 export function getGoal(ctx, goal) {
@@ -364,17 +362,11 @@ function recurring(a, ctx) {
   if (!pay.length) lines.push('None.')
   if (inc.length) lines.push('', `ACTIVE INCOME (${inc.length})`, ...inc.map((r) => `- [${r.id}] ${r.name}: ${e(monthlyCents(r))}/month · next ${dateLabel(r.next_due)}`))
 
-  const changes = []
-  const cutoff = new Date(`${ctx.today}T12:00:00Z`)
-  cutoff.setUTCDate(cutoff.getUTCDate() - 31)
-  const since = cutoff.toISOString().slice(0, 10)
-  for (const r of active) if ((r.created_at ?? '').slice(0, 10) >= since) changes.push(`Added: ${r.name} (${e(r.amount_cents)} ${r.frequency}) on ${dateLabel(r.created_at.slice(0, 10))}`)
-  for (const [name, list] of a.fixedHistory) {
-    const sorted = [...list].sort((x, y) => (x.date < y.date ? -1 : 1))
-    const [before, now] = sorted.slice(-2)
-    if (before && now.cents !== before.cents) changes.push(`Price ${now.cents > before.cents ? 'up' : 'down'}: ${name} ${e(before.cents)} → ${e(now.cents)} (${dateLabel(now.date)})`)
-  }
-  for (const r of (ctx.recurring ?? []).filter((x) => !x.active)) changes.push(`Paused: ${r.name}`)
+  const changes = recurringChanges(a).map((c) => {
+    if (c.tag === 'Added') return `Added: ${c.r.name} (${e(c.to)} ${c.r.frequency}) on ${dateLabel(c.date)}`
+    if (c.tag === 'Price up') return `Price up: ${c.r.name} ${e(c.from)} → ${e(c.to)} (${dateLabel(c.date)}), ${sign(c.cents)} each time`
+    return `Paused: ${c.r.name}`
+  })
   lines.push('', 'WHAT CHANGED', ...(changes.length ? changes.map((c) => `- ${c}`) : ['Nothing.']))
   return lines
 }
@@ -406,12 +398,17 @@ function trends(a, ctx) {
   }
   const ly = a.lastYear
   const keptNow = a.totals.saved + a.totals.invested
-  lines.push('', a.period.kind === 'year' ? `VS ${prevLabel(a.period)}` : `VS ${monthShort(a.period.key)} LAST YEAR${a.current ? ' (up to the same day)' : ''}`)
+  lines.push('', a.period.kind === 'year' ? `VS ${prevLabel(a.period)}${a.current ? ' (up to the same day)' : ''}` : `VS ${monthShort(a.period.key)} LAST YEAR${a.current ? ' (up to the same day)' : ''}`)
   if (a.period.kind === 'month') {
     if (ly) lines.push(`- Spending: ${e(a.totals.spent)} vs ${e(ly.spent)}`, `- Income: ${e(a.totals.income)} vs ${e(ly.income)}`, `- Kept: ${e(keptNow)} vs ${e(ly.kept)}`)
     else lines.push('Nothing recorded then.')
   } else {
-    lines.push(`- Spending: ${e(a.totals.spent)} vs ${e(a.compare.spent)}${a.current ? ' (up to the same day)' : ''}`, `- Income: ${e(a.totals.income)} vs ${e(a.previous.income)} (whole year)`, `- Kept: ${e(keptNow)} vs ${e(a.previous.saved + a.previous.invested)} (whole year)`)
+    const share = a.current ? a.days.passed / a.days.total : 1
+    lines.push(
+      `- Spending: ${e(a.totals.spent)} vs ${e(a.compare.spent)}`,
+      `- Income: ${e(a.totals.income)} vs ${e(Math.round(a.previous.income * share))}`,
+      `- Kept: ${e(keptNow)} vs ${e(Math.round((a.previous.saved + a.previous.invested) * share))}`,
+    )
   }
   return lines
 }

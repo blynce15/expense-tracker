@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildAnalytics, formatCents, holdings, netWorthOf } from '../src/lib/rules/index.js'
+import { buildAnalytics, formatCents, holdings, incomeSources, netWorthOf } from '../src/lib/rules/index.js'
 
 vi.mock('../api/_jarvis/getquin.js', () => ({ fetchPortfolio: vi.fn() }))
 vi.mock('../api/_jarvis/rate.js', () => ({ usdRate: vi.fn(async () => null) }))
@@ -223,5 +223,72 @@ describe('loadExtras', () => {
     expect(x.cash).toHaveLength(1)
     expect(x.since).toBe('2026-01-01')
     expect(x.portfolioNote).toBe("getquin isn't linked")
+  })
+})
+
+describe('topics match the app', () => {
+  const more = [
+    tx('2026-10-10', 'expense', 10000, { category_id: 'groc', note: 'Lidl' }),
+    tx('2026-09-10', 'expense', 10000, { category_id: 'groc', note: 'Lidl' }),
+    tx('2025-12-05', 'expense', 50000, { category_id: 'groc', note: 'Lidl' }),
+    tx('2025-12-06', 'income', 400000, { category_id: 'sal', note: 'Salary' }),
+    tx('2026-11-20', 'expense', 1299, { category_id: 'groc', note: 'Netflix' }),
+    tx('2026-12-05', 'expense', 1499, { category_id: 'groc', note: 'Netflix' }),
+  ]
+  const all = [...rows, ...more]
+  const recurringList = [
+    { id: 'r1', name: 'Netflix', type: 'expense', amount_cents: 1499, frequency: 'monthly', next_due: '2027-01-05', active: true, created_at: '2026-12-01T10:00:00Z' },
+    { id: 'r2', name: 'Spotify', type: 'expense', amount_cents: 999, frequency: 'monthly', next_due: '2027-01-05', active: false, created_at: '2025-01-01T10:00:00Z' },
+    { id: 'r3', name: 'Salary', type: 'income', amount_cents: 100000, frequency: 'monthly', next_due: '2027-01-01', active: true, created_at: '2026-12-02T10:00:00Z' },
+  ]
+  const c2 = { ...ctx, recurring: recurringList }
+  const db = () => dbWith({ transactions: all })
+  const month = { kind: 'month', key: '2026-12' }
+  const a = buildAnalytics(month, accounts, recurringList, all)
+
+  it('categories: vs usual for the fixture', async () => {
+    const text = await getAnalytics(db(), c2, { topic: 'categories' })
+    // usual month = average of the full active months (Oct, Nov, Sep) scaled to the days passed
+    const share = a.days.passed / a.days.total
+    const months = a.activeMonths.filter((k) => k !== '2026-12')
+    const usual = Math.round((months.reduce((s, k) => s + (a.catBy.get(`${k}|groc`) ?? 0), 0) / months.length) * share)
+    const c = a.categories.find((x) => x.id === 'groc')
+    expect(text).toContain(`Groceries: ${formatCents(c.cents)}`)
+    expect(text).toContain(`vs usual ${formatCents(usual)}`)
+  })
+
+  it('saving: kept equals the analytics numbers', async () => {
+    const text = await getAnalytics(db(), c2, { topic: 'saving' })
+    expect(a.saving.kept).not.toBe(0)
+    expect(text).toContain(`Kept: ${formatCents(a.saving.kept)}`)
+    expect(text).toContain(`Saved (into savings accounts): ${formatCents(a.totals.saved)}`)
+    expect(text).toContain(`- Trip: +${formatCents(a.flowByGoal.get('g1'))}`)
+  })
+
+  it('income: regular and extra equal incomeSources', async () => {
+    const text = await getAnalytics(db(), c2, { topic: 'income' })
+    const src = incomeSources(a)
+    expect(src.regular).toBeGreaterThan(0)
+    expect(text).toContain(`Regular (named like a recurring income): ${formatCents(src.regular)} · Extra: ${formatCents(src.extra)}`)
+  })
+
+  it('recurring: monthly cost, an added payment, a price rise, paused, and no income', async () => {
+    const text = await getAnalytics(db(), c2, { topic: 'recurring' })
+    expect(text).toContain(`Recurring payments cost: ${formatCents(1499)} a month`)
+    const changed = text.slice(text.indexOf('WHAT CHANGED'))
+    expect(changed).toContain('Added: Netflix')
+    expect(changed).toContain(`Price up: Netflix ${formatCents(1299)} → ${formatCents(1499)}`)
+    expect(changed).toContain('Paused: Spotify')
+    expect(changed).not.toContain('Salary')
+  })
+
+  it('trends, year view: last year by now', async () => {
+    const y = buildAnalytics({ kind: 'year', key: '2026' }, accounts, recurringList, all)
+    const share = y.days.passed / y.days.total
+    const text = await getAnalytics(db(), c2, { topic: 'trends', period: '2026' })
+    expect(text).toContain('VS 2025 (up to the same day)')
+    expect(text).toContain(`Income: ${formatCents(y.totals.income)} vs ${formatCents(Math.round(y.previous.income * share))}`)
+    expect(text).toContain(`Spending: ${formatCents(y.totals.spent)} vs ${formatCents(y.compare.spent)}`)
+    expect(text).not.toContain('whole year')
   })
 })

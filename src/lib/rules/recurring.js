@@ -26,3 +26,28 @@ export function monthlyCents(p) {
   if (p.frequency === 'yearly') return Math.round(p.amount_cents / 12)
   return p.amount_cents
 }
+
+// Analytics → Recurring → What changed: payments (not income) added in the last 12 months, paused ones, and
+// price rises (the latest expense named like the payment vs the most recent different amount). `a` = buildAnalytics.
+// Newest first: [{ id, r, tag: 'Paused' | 'Added' | 'Price up', from, to (cents or null), cents (per month), date }]
+export function recurringChanges(a) {
+  const start = a.last12[0]
+  const list = []
+  for (const r of a.recurring ?? []) {
+    if (r.type === 'income') continue
+    const created = (r.created_at ?? '').slice(0, 10)
+    if (!r.active) {
+      list.push({ id: `p${r.id}`, r, tag: 'Paused', from: r.amount_cents, to: null, cents: -monthlyCents(r), date: '' })
+      continue
+    }
+    if (created.slice(0, 7) >= start) list.push({ id: `n${r.id}`, r, tag: 'Added', from: null, to: r.amount_cents, cents: monthlyCents(r), date: created })
+    const hist = [...(a.fixedHistory.get(r.name.trim().toLowerCase()) ?? [])].sort((x, y) => (x.date < y.date ? -1 : 1))
+    if (hist.length < 2) continue
+    const lastPaid = hist.at(-1)
+    const earlier = [...hist].reverse().find((h) => h.cents !== lastPaid.cents)
+    if (earlier && lastPaid.cents > earlier.cents && lastPaid.date.slice(0, 7) >= start) {
+      list.push({ id: `u${r.id}`, r, tag: 'Price up', from: earlier.cents, to: lastPaid.cents, cents: lastPaid.cents - earlier.cents, date: lastPaid.date })
+    }
+  }
+  return list.sort((x, y) => (x.date < y.date ? 1 : -1))
+}

@@ -5,7 +5,7 @@ import MerchantIcon from '../components/MerchantIcon'
 import { cachedAnalytics, currentPeriod, fetchAnalytics, monthShort } from '../lib/analytics'
 import { todayISO } from '../lib/dates'
 import { formatCents } from '../lib/money'
-import { daysUntil, dueDaysInMonth, monthlyCents } from '../lib/recurring'
+import { daysUntil, dueDaysInMonth, monthlyCents, recurringChanges } from '../lib/recurring'
 import { navigate } from '../lib/useRoute'
 
 const VIOLET = '#7c4dff'
@@ -271,57 +271,16 @@ function Everything({ pay }) {
 // ---------- What changed: added in the last 12 months, price rises, paused ----------
 // Price rise = a payment recorded for more than before (expenses named like the recurring entry)
 function Changes({ a }) {
-  const start = a.last12[0]
-  const list = []
-  for (const r of a.recurring ?? []) {
-    if (r.type === 'income') continue
-    const created = (r.created_at ?? '').slice(0, 10)
-    if (!r.active) {
-      list.push({
-        key: `p${r.id}`,
-        r,
-        tag: 'Paused',
-        from: formatCents(r.amount_cents),
-        to: null,
-        when: null,
-        cents: -monthlyCents(r),
-        date: '',
-        tone: '#0f8a5f',
-      })
-      continue
-    }
-    if (created.slice(0, 7) >= start) {
-      list.push({
-        key: `n${r.id}`,
-        r,
-        tag: 'Added',
-        from: null,
-        to: formatCents(r.amount_cents),
-        when: shortDate(created),
-        cents: monthlyCents(r),
-        date: created,
-        tone: VIOLET,
-      })
-    }
-    const hist = [...(a.fixedHistory.get(r.name.trim().toLowerCase()) ?? [])].sort((x, y) => (x.date < y.date ? -1 : 1))
-    if (hist.length < 2) continue
-    const lastPaid = hist.at(-1)
-    const earlier = [...hist].reverse().find((h) => h.cents !== lastPaid.cents)
-    if (earlier && lastPaid.cents > earlier.cents && lastPaid.date.slice(0, 7) >= start) {
-      list.push({
-        key: `u${r.id}`,
-        r,
-        tag: 'Price up',
-        from: formatCents(earlier.cents),
-        to: formatCents(lastPaid.cents),
-        when: monthShort(lastPaid.date.slice(0, 7)),
-        cents: lastPaid.cents - earlier.cents,
-        date: lastPaid.date,
-        tone: '#e8590c',
-      })
-    }
-  }
-  list.sort((x, y) => (x.date < y.date ? 1 : -1))
+  const list = recurringChanges(a).map((c) => ({
+    key: c.id,
+    r: c.r,
+    tag: c.tag,
+    from: c.from != null ? formatCents(c.from) : null,
+    to: c.to != null ? formatCents(c.to) : null,
+    when: c.tag === 'Added' ? shortDate(c.date) : c.tag === 'Price up' ? monthShort(c.date.slice(0, 7)) : null,
+    cents: c.cents,
+    tone: c.tag === 'Paused' ? '#0f8a5f' : c.tag === 'Added' ? VIOLET : '#e8590c',
+  }))
   if (!list.length) return <p className={`${card} px-4 py-5 text-center text-sm text-muted`}>Nothing added, paused or pricier lately.</p>
   return (
     <div className="grid gap-2.5">

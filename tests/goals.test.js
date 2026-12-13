@@ -120,3 +120,14 @@ describe('goalHistory: the moves in and out of one goal', () => {
     expect(sum).toBe(holds(s, 'trip'))
   })
 })
+
+describe('goalPace', () => {
+  test('works out the monthly amount, overdue and reached', async () => {
+    const { goalPace } = await import('../src/lib/rules/goals.js')
+    const g = { target_cents: 100000, deadline: '2027-06-30' }
+    expect(goalPace(g, 40000, '2026-12-13')).toEqual({ perMonth: Math.ceil(60000 / 7) })
+    expect(goalPace({ ...g, deadline: '2026-11-30' }, 0, '2026-12-13')).toEqual({ overdue: true })
+    expect(goalPace(g, 100000, '2026-12-13')).toBeNull()
+    expect(goalPace({ target_cents: 5, deadline: null }, 0, '2026-12-13')).toBeNull()
+  })
+})

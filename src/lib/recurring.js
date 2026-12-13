@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { shared } from './shared'
 import { nextDueAfter, isIncome, monthlyCents } from './rules/recurring.js'
 
-export { nextDueAfter, isIncome, monthlyCents } from './rules/recurring.js'
+export { nextDueAfter, isIncome, monthlyCents, recurringChanges } from './rules/recurring.js'
 
 export const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly', per: 'week' },

@@ -88,3 +88,21 @@ export function goalHistory(state, goalId) {
   }
   return items.sort((a, b) => (b.date + b.created_at).localeCompare(a.date + a.created_at))
 }
+
+// Whole months left until the deadline (at least 1 while it's still ahead)
+export function monthsLeft(deadline, today = todayISO()) {
+  const [ty, tm, td] = today.split('-').map(Number)
+  const [y, m, d] = deadline.split('-').map(Number)
+  let months = (y - ty) * 12 + (m - tm)
+  if (d > td) months += 1
+  return months
+}
+
+// What a goal needs per month to make its deadline: null (reached or no deadline), { overdue: true } or { perMonth }
+export function goalPace(goal, savedCents, today = todayISO()) {
+  const left = goal.target_cents - savedCents
+  if (left <= 0 || !goal.deadline) return null
+  const months = monthsLeft(goal.deadline, today)
+  if (months <= 0) return { overdue: true }
+  return { perMonth: Math.ceil(left / months) }
+}

@@ -4,7 +4,7 @@ import { todayISO } from './dates'
 import { GENERAL, holdings, transactionGoalProblem } from './rules/goals.js'
 import { supabase } from './supabase'
 
-export { GENERAL, savingsAccounts, savingsEffect, holdings, goalProblem, transactionGoalProblem, goalHistory } from './rules/goals.js'
+export { GENERAL, savingsAccounts, savingsEffect, holdings, goalProblem, transactionGoalProblem, goalHistory, goalPace, monthsLeft } from './rules/goals.js'
 
 // Only transactions that touch a savings account matter here (a small share of all of them).
 // `alsoAccountIds`: other accounts whose transactions are needed too (an account about to become savings).
