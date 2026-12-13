@@ -12,6 +12,7 @@ import { formatDay, monthRange, todayISO } from '../lib/dates'
 import { checkGoals, savingsEffect } from '../lib/goals'
 import { defaultAccountId, fetchLastUsedAccountId, fetchLookups, lookupCache } from '../lib/lookups'
 import { centsToPad, formatCents, formatTyping, PAD_KEYS, parseToCents, pressKey } from '../lib/money'
+import { nameHistoryFrom, suggestCategory } from '../lib/rules/suggest.js'
 import { supabase } from '../lib/supabase'
 
 // The four types as tiles. color = the tile and the amount card's wash; button = Next / Save.
@@ -55,24 +56,7 @@ async function fetchNameHistory() {
     .order('created_at', { ascending: false })
     .limit(1000)
   if (error) throw error
-  const history = new Map()
-  for (const t of data) {
-    const key = `${t.type}|${t.note.trim().toLowerCase()}`
-    if (!history.has(key)) history.set(key, t.category_id) // most recent wins
-  }
-  return history
-}
-
-function suggestCategory(history, type, name) {
-  const typed = name.trim().toLowerCase()
-  if (!history || typed.length < 2) return null
-  const exact = history.get(`${type}|${typed}`)
-  if (exact) return exact
-  if (typed.length < 3) return null
-  for (const [key, categoryId] of history) {
-    if (key.startsWith(`${type}|${typed}`)) return categoryId
-  }
-  return null
+  return nameHistoryFrom(data)
 }
 
 // transaction: null to add a new one, or an existing row to edit it.
