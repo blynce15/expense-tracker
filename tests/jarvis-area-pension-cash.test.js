@@ -116,6 +116,11 @@ describe('pension add', () => {
     expect(pension({ action: 'nope' }).error).toMatch(/add or edit/)
   })
 
+  it('refuses a date outside 2000-2100', () => {
+    expect(pension({ action: 'add', value: 100, units: 1, date: '0001-01-05' }).error).toMatch(/valid date/)
+    expect(pension({ action: 'add', value: 100, units: 1, date: '1999-12-05' }).error).toMatch(/valid date/)
+  })
+
   it('confirm inserts with the proposal id; a retry says Saved and adds nothing', async () => {
     const p = pension({ action: 'add', value: 5600, units: 106 })
     const pc = toPending('p1', p)
@@ -134,6 +139,19 @@ describe('pension add', () => {
     expect(r).toEqual({ ok: false, text: 'This month already has an update — edit it instead.' })
     expect(db.inserts).toHaveLength(0)
     expect(pc.status).toBe('cancelled')
+  })
+
+  it('a month taken during apply refuses (cancels) instead of releasing the proposal', async () => {
+    const { apply } = await import('../api/_jarvis/areas/pension.js')
+    const stub = (mine) => ({
+      from: () => ({
+        insert: async () => ({ data: null, error: { code: '23505', message: 'month' } }),
+        select: () => ({ eq: async () => ({ data: mine, error: null }) }),
+      }),
+    })
+    const p = { id: 'p1', payload: { action: 'add', row: { date: TODAY } } }
+    expect(await apply(stub([]), p)).toEqual({ refuse: 'This month already has an update — edit it instead.' })
+    expect(await apply(stub([{ id: 'p1' }]), p)).toEqual({})
   })
 
   it('the fund removed in the app meanwhile is refused', async () => {

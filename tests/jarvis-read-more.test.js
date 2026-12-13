@@ -99,8 +99,51 @@ describe('getNetWorth', () => {
     expect(text).toContain("getquin isn't linked")
   })
 
+  describe("the app's rule for the percentage", () => {
+    const one = (start, income) => {
+      const acc = [{ id: 'main', name: 'Main card', type: 'debit', archived: false, starting_balance_cents: start, balance_cents: start + income }]
+      const c = { ...ctx, accounts: acc, goalsState: { accounts: acc, transactions: [], moves: [], goals: [] } }
+      const r = income ? [tx('2026-12-02', 'income', income, { category_id: 'sal' })] : []
+      return getNetWorth(fakeDb({ transactions: r, user_settings: [{ answers: {} }], pension_entries: [] }), c, { extras: noPortfolio(null) })
+    }
+    const changeLine = (t) => t.split('\n').find((l) => l.startsWith('CHANGE since'))
+
+    it('shows a % from a small start above €0 (not only from €100)', async () => {
+      expect(changeLine(await one(5000, 0))).toMatch(/\(/)
+    })
+    it('shows no % when it started at €0', async () => {
+      expect(changeLine(await one(0, 100000))).not.toMatch(/\(/)
+    })
+    it('shows no % when the change is 200% or more of the start', async () => {
+      expect(changeLine(await one(10000, 90000))).not.toMatch(/\(/)
+    })
+    it('shows a % for a change under 200%', async () => {
+      expect(changeLine(await one(10000, 10000))).toMatch(/\(/)
+    })
+  })
+
+  it('a getquin that never answers is given up on after 15 seconds; the rest still answers', async () => {
+    fetchPortfolio.mockReturnValue(new Promise(() => {}))
+    const db = dbWith({ user_settings: [{ answers: { getquinUrl: 'https://getqu.in/x' } }] })
+    const pending = getNetWorth(db, ctx)
+    await vi.advanceTimersByTimeAsync(15001)
+    const text = await pending
+    expect(text).toContain('NET WORTH TODAY')
+    expect(text).toContain("getquin couldn't be reached")
+  })
+
   it('refuses a bad range', async () => {
     expect(await getNetWorth(dbWith(), ctx, { range: '5y' })).toHaveProperty('error')
+  })
+})
+
+describe('getAnalytics periods', () => {
+  it('a period outside 2000-2100 is a plain error, not a crash', async () => {
+    for (const period of ['0000', '1999', '2101', '0001-05', '9999']) {
+      const r = await getAnalytics(dbWith(), ctx, { topic: 'overview', period })
+      expect(r).toHaveProperty('error')
+      expect(r.error).toMatch(/2000 and 2100/)
+    }
   })
 })
 

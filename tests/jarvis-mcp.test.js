@@ -16,7 +16,7 @@ const chain = () => {
   return c
 }
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser } }) }))
-vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [], recurring: [], goalsState: { goals: [{ id: 'g1', name: 'Holiday' }], accounts: [], transactions: [], moves: [] } }) }))
+vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [{ id: 'a1', name: 'Main', type: 'debit', archived: false, balance_cents: 1000, starting_balance_cents: 0 }], recurring: [], goalsState: { goals: [{ id: 'g1', name: 'Holiday' }], accounts: [], transactions: [], moves: [] } }) }))
 
 process.env.VITE_SUPABASE_URL = 'https://example.supabase.co'
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk'
@@ -162,6 +162,22 @@ describe('api/mcp', () => {
     }
     const del = await call('propose_account_change', { action: 'delete', account: 'Main' })
     expect(del.isError).toBe(true)
+  })
+
+  it('an unchanged account type is ignored; a different one is still app only', async () => {
+    const same = await call('propose_account_change', { action: 'edit', account: 'Main', type: 'debit', name: 'Main 2' })
+    expect(same.content[0].text).not.toContain('Profile → Accounts')
+    // it got past the app-only check (the fake database here can't save the proposal)
+    const other = await call('propose_account_change', { action: 'edit', account: 'Main', type: 'cash', name: 'Main 2' })
+    expect(other.isError).toBe(true)
+    expect(other.content[0].text).toContain('Profile → Accounts & cards')
+  })
+
+  it('an over-long name or icon is refused', async () => {
+    const long = await call('propose_category_change', { action: 'create', name: 'x'.repeat(81), kind: 'expense' })
+    expect(long.isError).toBe(true)
+    const icon = await call('propose_category_change', { action: 'create', name: 'Ok', kind: 'expense', icon: '🙂'.repeat(20) })
+    expect(icon.isError).toBe(true)
   })
 
   it('runs in Lisbon time', async () => {

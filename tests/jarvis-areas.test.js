@@ -63,11 +63,12 @@ describe('proposeIn', () => {
 })
 
 describe('confirmChange with an area', () => {
-  it('runs current, check, apply in order with fresh context and extras without the portfolio', async () => {
+  it('runs current, check, apply in order with fresh context and never loads extras', async () => {
     const db = fakeDb([pending({})])
     expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: true, text: 'Saved.' })
     expect(order).toEqual(['current', 'check', 'apply'])
-    expect(extrasMock.mock.calls[0][2]).toEqual({ portfolio: false })
+    expect(extrasMock).not.toHaveBeenCalled()
+    expect(area.check.mock.calls[0][1]).toBeNull()
     expect(area.check.mock.calls[0][0]).toBe(ctxRef.ctx)
     expect(area.apply.mock.calls[0][2]).toEqual({ v: 1 })
     expect(db.rows[0].status).toBe('done')
@@ -113,6 +114,13 @@ describe('confirmChange with an area', () => {
     const db = fakeDb([pending({})])
     expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: "Couldn't save: boom" })
     expect(db.rows[0].status).toBe('pending')
+  })
+
+  it('an apply that answers refuse cancels the proposal with that text', async () => {
+    area.apply = vi.fn(async () => ({ refuse: 'That name is taken.' }))
+    const db = fakeDb([pending({})])
+    expect(await confirmChange(db, 'p1', '2026-12-13')).toEqual({ ok: false, text: 'That name is taken.' })
+    expect(db.rows[0].status).toBe('cancelled')
   })
 
   it('a create whose row already exists says Saved and applies nothing', async () => {

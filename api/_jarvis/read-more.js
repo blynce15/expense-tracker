@@ -73,7 +73,8 @@ export async function getNetWorth(db, ctx, { range = '12m', extras } = {}) {
     const first = w.line[0]
     const last = w.line.at(-1)
     const start = first.cents
-    const share = start >= 10000 ? ` (${spct(w.lineChange / start)})` : ''
+    // the app's rule (Analytics): a % only when it started above €0 and the change isn't 200% or more
+    const share = start > 0 && Math.abs(w.lineChange / start) < 2 ? ` (${spct(w.lineChange / start)})` : ''
     lines.push('', `CHANGE since ${monthLabel(first.key)}: ${sign(w.lineChange)}${share}`)
     if (w.partChange) lines.push(`By part: accounts ${sign(w.partChange.accounts)}, savings ${sign(w.partChange.savings)}, investments ${sign(w.partChange.investments)}, pension ${sign(w.partChange.pension)}.`)
     lines.push('', range === 'all' ? 'EVERY MONTH (end of month)' : 'LAST 12 MONTHS (end of month)')
@@ -234,12 +235,15 @@ function parsePeriod(period) {
   return null
 }
 
+const inRange = (p) => Number(p.key.slice(0, 4)) >= 2000 && Number(p.key.slice(0, 4)) <= 2100
+
 const iso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
 
 export async function getAnalytics(db, ctx, { topic = 'overview', period } = {}) {
   if (!ANALYTICS_TOPICS.includes(topic)) return { error: `topic must be one of: ${ANALYTICS_TOPICS.join(', ')}.` }
   const p = parsePeriod(period)
   if (!p) return { error: `"${period}" isn't a period. Use a month like 2026-12 or a year like 2026.` }
+  if (!inRange(p)) return { error: `"${period}" is out of range. Use a month or year between 2000 and 2100.` }
   const a = await loadAnalytics(db, ctx, p)
   const cats = ctx.allCategories ?? ctx.categories
   const catName = (id) => cats.find((c) => (c.id ?? null) === (id ?? null))?.name ?? 'No category'

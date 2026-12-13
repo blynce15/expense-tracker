@@ -289,6 +289,32 @@ describe('category edit, archive, unarchive', () => {
   })
 })
 
+describe('category apply refusals', () => {
+  const stub = (code, existing = null) => ({
+    from: () => ({
+      insert: async () => ({ data: null, error: { code, message: 'x' } }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: existing, error: null }) }) }),
+      update: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code, message: 'x' } }) }) }),
+      delete: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code, message: 'x' } }) }) }),
+    }),
+  })
+  const create = { id: 'p1', payload: { action: 'create', name: 'Pets', kind: 'expense', icon: '🐶', color: '#1f9d55', sort_order: 1 } }
+
+  it('a create hitting a taken name refuses; our own earlier insert counts as saved', async () => {
+    const { apply } = await import('../api/_jarvis/areas/category.js')
+    expect(await apply(stub('23505'), create)).toEqual({ refuse: 'You already have a category with that name.' })
+    expect(await apply(stub('23505', { id: 'p1' }), create)).toEqual({})
+  })
+
+  it('a delete of a category in use, or an edit onto a taken name, refuses', async () => {
+    const { apply } = await import('../api/_jarvis/areas/category.js')
+    const del = { id: 'p2', target_id: 'c1', payload: { action: 'delete' } }
+    expect(await apply(stub('23503'), del)).toEqual({ refuse: 'This category is used by transactions, so it can’t be deleted. Archive it instead.' })
+    const edit = { id: 'p3', target_id: 'c1', payload: { action: 'edit', changes: { name: 'Pets' } } }
+    expect(await apply(stub('23505'), edit)).toEqual({ refuse: 'You already have a category with that name.' })
+  })
+})
+
 describe('category delete', () => {
   const USED = 'This category is used by transactions, so it can’t be deleted. Archive it instead.'
 

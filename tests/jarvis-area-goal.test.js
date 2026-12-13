@@ -80,6 +80,13 @@ beforeEach(() => {
   ctxRef.ctx = makeCtx()
 })
 
+describe('goal deadlines are kept sane', () => {
+  it('refuses a deadline outside 2000-2100', () => {
+    for (const deadline of ['0001-01-01', '9999-12-31']) expect(propose({ action: 'create', name: 'Boat', target: 1500, deadline }).error).toMatch(/valid date/)
+    expect(propose({ action: 'edit', goal: 'Trip', deadline: '2101-01-01' }).error).toMatch(/valid date/)
+  })
+})
+
 describe('goal create', () => {
   it('creates a goal without start_with: defaults the icon, no move', () => {
     const p = propose({ action: 'create', name: ' Boat ', target: 1500 })

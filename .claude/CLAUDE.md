@@ -318,8 +318,11 @@ Done on branch jarvis-whole-app:
 - New change tools (same proposal, yes, confirm_change flow): propose_goal_change (create, edit, add money, take out, move), propose_recurring_change (create, edit, pause, resume, delete), propose_pension_update (add or edit a month), propose_broker_cash_change, propose_account_change (create, rename, colour, starting balance) and propose_category_change. Each area is a module in api/_jarvis/areas/ with the same money rules as the app (no account or goal below €0, one pension entry per month).
 - App only (Jarvis refuses and names the screen): deleting, archiving or changing the type of an account; deleting a goal; deleting a pension entry and pension fund setup/removal; settings; Delete all data.
 - api/_jarvis/tz.js sets the Lisbon time zone first; vercel.json gives api/mcp.js maxDuration 30.
-- Migration 024 (pending_changes kinds) is written but applied by the controller, not yet by Claude's plugin run.
+- Migration 024 (pending_changes kinds) applied by Claude after a backup on 2026-12-13.
 - Docs updated: docs/jarvis/project-instructions.md and connect.md.
+Left to do:
+- Publish (git push, after the owner says yes).
+- Live test on the owner's iPhone: pension question, net worth, "how am I doing vs usual", a €1 test goal from General savings and back, pause and resume a recurring payment, add and remove a €1 broker cash entry, create and delete a test category.
 
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).

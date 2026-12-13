@@ -8,7 +8,12 @@
 //                                What "the target" is, is the area's business: target_id may be null
 //                                (broker cash entries, a pension month) and then payload says which one.
 //   check(ctx, extras, proposal, fresh) -> a refusal sentence, or null when the rules allow it
-//   apply(db, proposal, fresh) -> Promise<{ error } | {}>   (error = a message string or { message })
+//                                (extras is always null here: confirm doesn't load them; check uses ctx and fresh)
+//   apply(db, proposal, fresh) -> Promise<{ error } | { refuse } | {}>
+//                                error = a message string or { message }: a trouble that may pass, so the proposal
+//                                goes back to pending and can be tried again.
+//                                refuse = a sentence: the database says the change can never go through (a taken
+//                                name or month, a category in use), so the proposal is cancelled with that text.
 // current() and apply() must THROW on a database error (never return null for a failed read): the
 // confirm's outer catch then puts the proposal back to pending. null from current() means "not there".
 // Optional:
@@ -25,7 +30,7 @@
 // without applying; otherwise check() runs (e.g. one pension entry per month refuses a second).
 // Edits and removals: current() returns null when the target is gone, which counts as changed.
 //
-// confirm_change order: claim -> current -> (create already saved? "Saved.") -> snapshot -> extras -> check -> apply.
+// confirm_change order: claim -> current -> (create already saved? "Saved.") -> snapshot -> check -> apply.
 // A refusal or a changed target cancels the proposal; an error puts it back to pending.
 import * as goal from './goal.js'
 import * as recurring from './recurring.js'

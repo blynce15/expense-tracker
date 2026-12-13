@@ -20,7 +20,7 @@ function validDate(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const [y, m, d] = s.split('-').map(Number)
   const dt = new Date(Date.UTC(y, m - 1, d))
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+  return y >= 2000 && y <= 2100 && dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
 }
 
 // Money put in may be zero (value may not)
@@ -187,7 +187,7 @@ export async function apply(db, p) {
   if (res.error?.code === '23505') {
     // our own earlier try, or someone else's entry for the month?
     const mine = await fetchRows(db, (q) => q.eq('id', p.id))
-    return mine.length ? {} : { error: MONTH_TAKEN }
+    return mine.length ? {} : { refuse: MONTH_TAKEN }
   }
   return res.error ? { error: res.error.message } : {}
 }

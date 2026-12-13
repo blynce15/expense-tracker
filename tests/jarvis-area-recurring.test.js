@@ -83,6 +83,14 @@ const propose = (input, ctx = ctxRef.ctx) => proposeIn('recurring', input, ctx, 
 
 beforeEach(() => { ctxRef.ctx = makeCtx() })
 
+describe('recurring dates are kept sane', () => {
+  it('refuses a due date in the year 0001 or 9999', () => {
+    const base = { action: 'create', type: 'expense', name: 'Spotify', amount: '9,99', frequency: 'monthly', account: 'Revolut', category: 'Entertainment' }
+    for (const next_due of ['0001-01-05', '9999-12-31', '1999-12-31', '2101-01-01']) expect(propose({ ...base, next_due }).error).toMatch(/valid date/)
+    expect(propose({ ...base, next_due: '2100-12-31' }).error).toBeUndefined()
+  })
+})
+
 describe('recurring create', () => {
   const base = { action: 'create', type: 'expense', name: ' Spotify ', amount: '9,99', frequency: 'monthly', next_due: '2027-01-05', account: 'Revolut', category: 'Entertainment' }
 

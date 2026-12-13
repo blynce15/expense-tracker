@@ -4,7 +4,15 @@ import { fetchPortfolio } from './getquin.js'
 import { usdRate } from './rate.js'
 
 const NOT_LINKED = "getquin isn't linked"
+export const PORTFOLIO_TIMEOUT_MS = 15000
 const UNREACHABLE = "investments not included: getquin couldn't be reached"
+
+// getquin answers in several steps and has no time limit of its own: give up after 15 s so the rest still answers
+function withTimeout(promise) {
+  let timer
+  const limit = new Promise((resolve) => { timer = setTimeout(() => resolve(null), PORTFOLIO_TIMEOUT_MS) })
+  return Promise.race([promise.catch(() => null), limit]).finally(() => clearTimeout(timer))
+}
 
 // What net worth, the portfolio, broker cash and the pension need beyond the core context: the profile's
 // answers, the pension entries, the getquin portfolio (fetched live; skipped with { portfolio: false }) and the
@@ -23,7 +31,7 @@ export async function loadExtras(db, ctx, { portfolio = true } = {}) {
   const since = answers.getquinSince ?? null
 
   const rateReq = cash.some((e) => e.currency === 'USD') ? usdRate() : Promise.resolve(null)
-  const portfolioReq = portfolio && link ? fetchPortfolio(link).catch(() => null) : Promise.resolve(null)
+  const portfolioReq = portfolio && link ? withTimeout(fetchPortfolio(link)) : Promise.resolve(null)
   const [rate, fetched] = await Promise.all([rateReq, portfolioReq])
   let portfolioNote = null
   if (portfolio) portfolioNote = !link ? NOT_LINKED : fetched ? null : UNREACHABLE

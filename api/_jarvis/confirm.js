@@ -1,7 +1,6 @@
 import { balanceChanges, nextDueAfter, formatCents } from '../../src/lib/rules/index.js'
 import { loadContext } from './db.js'
 import { checkChange, payRowFor } from './propose.js'
-import { loadExtras } from './extras.js'
 import { AREAS } from './areas/index.js'
 import { sameValue } from './same.js'
 
@@ -102,10 +101,10 @@ export async function confirmChange(db, id, today) {
         const now = area.snapshotOf ? area.snapshotOf(fresh) : fresh
         if (!sameValue(now, p.snapshot)) return cancel(changedArea)
       }
-      const extras = await loadExtras(db, ctx, { portfolio: false })
-      const problem = area.check(ctx, extras, p, fresh)
+      const problem = area.check(ctx, null, p, fresh)
       if (problem) return cancel(problem)
       const res = await area.apply(db, p, fresh)
+      if (res?.refuse) return cancel(res.refuse)
       if (res?.error) return release(res.error.message ?? res.error)
       return { ok: true, text: 'Saved.' }
     }

@@ -16,6 +16,7 @@ import {
 } from './_jarvis/read.js'
 import { getNetWorth, getPortfolio, getBrokerCash, getPension, getGoal, getAnalytics, ANALYTICS_TOPICS } from './_jarvis/read-more.js'
 import { loadExtras } from './_jarvis/extras.js'
+import { resolve } from './_jarvis/match.js'
 import { proposeIn } from './_jarvis/areas/index.js'
 import { proposeAdd, proposeEdit, proposeDelete, proposePayRecurring } from './_jarvis/propose.js'
 import { saveProposal, confirmChange, cancelChange } from './_jarvis/confirm.js'
@@ -56,8 +57,8 @@ const safe = (fn) => async (args) => {
 const READ = { readOnlyHint: true }
 const PROPOSE = { readOnlyHint: false, destructiveHint: false }
 
-const money = z.union([z.string(), z.number()]).describe('Amount in euros as text, for example "12,50" or "1.234,56"')
-const day = (what) => z.string().describe(`${what} as YYYY-MM-DD (Lisbon time)`)
+const money = z.union([z.string().max(200), z.number()]).describe('Amount in euros as text, for example "12,50" or "1.234,56"')
+const day = (what) => z.string().max(200).describe(`${what} as YYYY-MM-DD (Lisbon time)`)
 
 function buildServer(db) {
   const server = new McpServer({ name: 'LynxOS', version: '1.0.0' }, { instructions: INSTRUCTIONS })
@@ -78,9 +79,9 @@ function buildServer(db) {
       from: day('Earliest date').optional(),
       to: day('Latest date').optional(),
       types: z.array(z.enum(['expense', 'income', 'transfer', 'invest', 'divest'])).optional().describe('Only these types'),
-      account: z.string().optional().describe('Account name or id'),
-      category: z.string().optional().describe('Category name or id'),
-      text: z.string().optional().describe('Part of the transaction name'),
+      account: z.string().max(200).optional().describe('Account name or id'),
+      category: z.string().max(200).optional().describe('Category name or id'),
+      text: z.string().max(200).optional().describe('Part of the transaction name'),
       min: money.optional().describe('Smallest amount, in euros as text'),
       max: money.optional().describe('Largest amount, in euros as text'),
       limit: z.number().int().positive().max(200).optional().describe('How many to return (default 30)'),
@@ -109,10 +110,10 @@ function buildServer(db) {
     server.registerTool(name, { description, inputSchema: shape, annotations: PROPOSE }, safe(async (a) => proposed(await run(a, await ctxOf()))))
 
   const fields = {
-    account: z.string().optional().describe('Account name or id'),
-    category: z.string().optional().describe('Category name or id (must match expense or income)'),
-    name: z.string().optional().describe('Name of the transaction, for example the shop'),
-    goal: z.string().optional().describe('Savings goal name or id, only when savings money moves. "General savings" for none.'),
+    account: z.string().max(200).optional().describe('Account name or id'),
+    category: z.string().max(200).optional().describe('Category name or id (must match expense or income)'),
+    name: z.string().max(80).optional().describe('Name of the transaction, for example the shop'),
+    goal: z.string().max(200).optional().describe('Savings goal name or id, only when savings money moves. "General savings" for none.'),
   }
   propose(
     'propose_add_transaction',
@@ -121,7 +122,7 @@ function buildServer(db) {
       type: z.enum(['expense', 'income', 'transfer', 'invest', 'divest']),
       amount: money,
       date: day('Date').optional().describe('Date as YYYY-MM-DD (Lisbon); today if left out'),
-      to_account: z.string().optional().describe('Destination account name or id (transfers only)'),
+      to_account: z.string().max(200).optional().describe('Destination account name or id (transfers only)'),
       ...fields,
     },
     (a, ctx) => proposeAdd(a, ctx),
@@ -130,11 +131,11 @@ function buildServer(db) {
     'propose_edit_transaction',
     'Propose changing an existing transaction (find its id with find_transactions). Only send the fields that change. Nothing is saved until the owner says yes and you call confirm_change.',
     {
-      id: z.string().describe('Transaction id'),
+      id: z.string().max(200).describe('Transaction id'),
       type: z.enum(['expense', 'income', 'transfer', 'invest', 'divest']).optional(),
       amount: money.optional(),
       date: day('Date').optional(),
-      to_account: z.string().optional().describe('Destination account name or id (transfers only)'),
+      to_account: z.string().max(200).optional().describe('Destination account name or id (transfers only)'),
       ...fields,
     },
     async ({ id, ...input }, ctx) => (UUID.test(id) ? proposeEdit(input, ctx, await currentRow(id)) : { error: BAD_ID }),
@@ -142,17 +143,17 @@ function buildServer(db) {
   propose(
     'propose_delete_transaction',
     'Propose deleting a transaction (find its id with find_transactions). Nothing is deleted until the owner says yes and you call confirm_change.',
-    { id: z.string().describe('Transaction id') },
+    { id: z.string().max(200).describe('Transaction id') },
     async ({ id }, ctx) => (UUID.test(id) ? proposeDelete(ctx, await currentRow(id)) : { error: BAD_ID }),
   )
   propose(
     'propose_mark_recurring_paid',
     'Propose marking a recurring payment as paid (or recurring income as received): creates the transaction and moves the next due date. Nothing happens until the owner says yes and you call confirm_change.',
     {
-      recurring: z.string().describe('Recurring payment name or id'),
+      recurring: z.string().max(200).describe('Recurring payment name or id'),
       amount: money.optional().describe('Amount in euros as text; the usual amount if left out'),
       date: day('Date').optional().describe('Date as YYYY-MM-DD (Lisbon); the due date or today if left out'),
-      account: z.string().optional().describe('Account name or id; the usual one if left out'),
+      account: z.string().max(200).optional().describe('Account name or id; the usual one if left out'),
       goal: fields.goal,
     },
     (a, ctx) => proposePayRecurring(a, ctx),
@@ -165,13 +166,13 @@ function buildServer(db) {
   read('get_portfolio', 'The getquin portfolio: value, gain, change over time, positions, today\'s moves, allocation and what was put in. Says so when getquin is not linked or unreachable.', {}, (_, ctx) => getPortfolio(db, ctx))
   read('get_broker_cash', 'Cash held at brokers (added by hand in the app), in euros and dollars.', {}, (_, ctx) => getBrokerCash(db, ctx))
   read('get_pension', 'The pension: latest value, what was put in, growth, and the monthly history.', {}, (_, ctx) => getPension(db, ctx))
-  read('get_goal', 'One savings goal (or "General savings") with its money, target, pace and history of moves.', { goal: z.string().describe('Goal name or id, or "General savings"') }, (a, ctx) => getGoal(ctx, a.goal))
+  read('get_goal', 'One savings goal (or "General savings") with its money, target, pace and history of moves.', { goal: z.string().max(200).describe('Goal name or id, or "General savings"') }, (a, ctx) => getGoal(ctx, a.goal))
   read(
     'get_analytics',
     'The Analytics pages as text. Topics: overview (verdict and worth noticing), spending, categories, saving, income, recurring, trends.',
     {
       topic: z.enum(ANALYTICS_TOPICS).describe('Which Analytics page'),
-      period: z.string().optional().describe('A month like 2026-12 or a year like 2026; this month if left out'),
+      period: z.string().max(200).optional().describe('A month like 2026-12 or a year like 2026; this month if left out'),
     },
     (a, ctx) => getAnalytics(db, ctx, { topic: a.topic, period: a.period }),
   )
@@ -185,16 +186,16 @@ function buildServer(db) {
     'propose_goal_change',
     'Propose a change to a savings goal. Actions: create (name, target, optional icon, deadline, start_with from General savings), edit (goal, then name / icon / target / deadline, deadline null removes it), add_money (goal, amount, from = a card or another goal, General savings included), take_out (goal, amount, to = a card or another goal), move (from goal, to goal, amount; no real money moves). App only: deleting a goal (Savings → the goal → pencil → Delete goal).',
     {
-      action: z.string().describe('create | edit | add_money | take_out | move'),
-      goal: z.string().optional().describe('Goal name or id ("General savings" for the built-in one)'),
-      name: z.string().optional(),
-      icon: z.string().optional().describe('One emoji'),
+      action: z.string().max(200).describe('create | edit | add_money | take_out | move'),
+      goal: z.string().max(200).optional().describe('Goal name or id ("General savings" for the built-in one)'),
+      name: z.string().max(80).optional(),
+      icon: z.string().max(16).optional().describe('One emoji'),
       target: money.optional(),
-      deadline: z.string().nullable().optional().describe('YYYY-MM-DD, or null to remove'),
+      deadline: z.string().max(200).nullable().optional().describe('YYYY-MM-DD, or null to remove'),
       start_with: money.optional().describe('create only: money to start with, from General savings'),
       amount: money.optional(),
-      from: z.string().optional().describe('Card or goal name the money comes from'),
-      to: z.string().optional().describe('Card or goal name the money goes to'),
+      from: z.string().max(200).optional().describe('Card or goal name the money comes from'),
+      to: z.string().max(200).optional().describe('Card or goal name the money goes to'),
     },
     (a, ctx) =>
       /^(delete|remove)/i.test(a.action ?? '')
@@ -206,15 +207,15 @@ function buildServer(db) {
     'Propose a change to a recurring payment or income. Actions: create (type expense|income, name, amount, frequency weekly|monthly|yearly, next_due, account, category, optional icon), edit (recurring, then the fields that change), pause, resume, delete. To record a payment use propose_mark_recurring_paid.',
     {
       action: z.enum(['create', 'edit', 'pause', 'resume', 'delete']),
-      recurring: z.string().optional().describe('Recurring payment name or id'),
+      recurring: z.string().max(200).optional().describe('Recurring payment name or id'),
       type: z.enum(['expense', 'income']).optional(),
-      name: z.string().optional(),
-      icon: z.string().optional(),
+      name: z.string().max(80).optional(),
+      icon: z.string().max(16).optional(),
       amount: money.optional(),
       frequency: z.enum(['weekly', 'monthly', 'yearly']).optional(),
       next_due: day('Next due date').optional(),
-      account: z.string().optional().describe('Account name or id'),
-      category: z.string().optional().describe('Category name or id'),
+      account: z.string().max(200).optional().describe('Account name or id'),
+      category: z.string().max(200).optional().describe('Category name or id'),
     },
     (a, ctx) => area('recurring', a, ctx),
   )
@@ -222,13 +223,13 @@ function buildServer(db) {
     'propose_pension_update',
     'Propose this month\'s pension numbers. Actions: add (date optional, value, you_put_in and company_put_in since the last entry, units) or edit (month YYYY-MM, then the fields that change). One entry per month. App only: deleting an entry (Investments → Pension → History) and setting up or removing the pension fund (Investments → Pension).',
     {
-      action: z.string().describe('add | edit'),
+      action: z.string().max(200).describe('add | edit'),
       date: day('Date').optional().describe('add only; today if left out'),
-      month: z.string().optional().describe('edit only: YYYY-MM'),
+      month: z.string().max(200).optional().describe('edit only: YYYY-MM'),
       value: money.optional().describe('Pension value in euros'),
       you_put_in: money.optional().describe('Your money added since the previous entry'),
       company_put_in: money.optional().describe('The employer\'s money added since the previous entry'),
-      units: z.union([z.string(), z.number()]).optional().describe('Units held now'),
+      units: z.union([z.string().max(200), z.number()]).optional().describe('Units held now'),
     },
     async (a, ctx) => {
       if (!['add', 'edit'].includes(a.action)) {
@@ -242,10 +243,10 @@ function buildServer(db) {
     'Propose a change to cash held at a broker. Actions: add (currency EUR|USD, amount, optional name), edit (entry, then amount / currency / name), remove (entry). Find entries with get_broker_cash.',
     {
       action: z.enum(['add', 'edit', 'remove']),
-      entry: z.string().optional().describe('Entry id or name'),
-      currency: z.string().optional().describe('EUR or USD'),
+      entry: z.string().max(200).optional().describe('Entry id or name'),
+      currency: z.string().max(200).optional().describe('EUR or USD'),
       amount: money.optional(),
-      name: z.string().optional(),
+      name: z.string().max(80).optional(),
     },
     async (a, ctx) => area('broker_cash', a, ctx, await loadExtras(db, ctx, { portfolio: false })),
   )
@@ -253,11 +254,11 @@ function buildServer(db) {
     'propose_account_change',
     'Propose a change to an account (card). Actions: create (name, type debit|cash|savings|meal, starting_balance, optional color), edit (account, then name / color / starting_balance). App only: deleting, archiving or changing the type of an account (Profile → Accounts & cards → the account).',
     {
-      action: z.string().describe('create | edit'),
-      account: z.string().optional().describe('Account name or id'),
-      name: z.string().optional(),
-      type: z.string().optional().describe('create only: debit | cash | savings | meal'),
-      color: z.string().optional(),
+      action: z.string().max(200).describe('create | edit'),
+      account: z.string().max(200).optional().describe('Account name or id'),
+      name: z.string().max(80).optional(),
+      type: z.string().max(200).optional().describe('create only: debit | cash | savings | meal'),
+      color: z.string().max(200).optional(),
       starting_balance: money.optional(),
       archived: z.boolean().optional().describe('App only, refused'),
       archive: z.boolean().optional().describe('App only, refused'),
@@ -266,7 +267,12 @@ function buildServer(db) {
     (a, ctx) => {
       if (/^delete|^remove/i.test(a.action ?? '') || a.delete) return refuse(NO_ACCOUNT('Deleting an account'))
       if (/^(un)?archive/i.test(a.action ?? '') || a.archived !== undefined || a.archive !== undefined) return refuse(NO_ACCOUNT('Archiving an account'))
-      if (a.type !== undefined && a.action !== 'create') return refuse(NO_ACCOUNT("Changing an account's type"))
+      if (a.type !== undefined && a.action !== 'create') {
+        // the same type as now is no change: ignore it; only a different one is app-only
+        const cur = resolve(ctx.accounts, a.account, 'account').item
+        if (cur?.type !== a.type) return refuse(NO_ACCOUNT("Changing an account's type"))
+        a = { ...a, type: undefined }
+      }
       return area('account', a, ctx)
     },
   )
@@ -275,11 +281,11 @@ function buildServer(db) {
     'Propose a change to a category. Actions: create (name, kind expense|income, optional icon, color), edit (category, then name / icon / color), archive, unarchive, delete.',
     {
       action: z.enum(['create', 'edit', 'archive', 'unarchive', 'delete']),
-      category: z.string().optional().describe('Category name or id'),
-      name: z.string().optional(),
+      category: z.string().max(200).optional().describe('Category name or id'),
+      name: z.string().max(80).optional(),
       kind: z.enum(['expense', 'income']).optional(),
-      icon: z.string().optional(),
-      color: z.string().optional(),
+      icon: z.string().max(16).optional(),
+      color: z.string().max(200).optional(),
     },
     (a, ctx) => area('category', a, ctx),
   )
@@ -289,7 +295,7 @@ function buildServer(db) {
     {
       description:
         'Save a proposed change. ONLY call this after the owner explicitly said yes, in their latest message, to that exact preview. Never call it on your own, and never reuse an older yes. Each proposal works once and expires after 10 minutes.',
-      inputSchema: { proposal_id: z.string().describe('The Proposal id from the preview') },
+      inputSchema: { proposal_id: z.string().max(200).describe('The Proposal id from the preview') },
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     safe(async ({ proposal_id }) => (UUID.test(proposal_id) ? fromChange(await confirmChange(db, proposal_id, lisbonToday())) : text(BAD_ID, true))),
@@ -298,7 +304,7 @@ function buildServer(db) {
     'cancel_change',
     {
       description: 'Drop a proposed change without saving it, for example when the owner says no.',
-      inputSchema: { proposal_id: z.string().describe('The Proposal id from the preview') },
+      inputSchema: { proposal_id: z.string().max(200).describe('The Proposal id from the preview') },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     safe(async ({ proposal_id }) => (UUID.test(proposal_id) ? fromChange(await cancelChange(db, proposal_id)) : text(BAD_ID, true))),

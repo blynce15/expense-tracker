@@ -133,11 +133,17 @@ export async function apply(db, p) {
   if (p.payload.action === 'create') {
     const { name, kind: k, icon, color, sort_order } = p.payload
     const res = await t.insert({ id: p.id, name, kind: k, icon, color, sort_order })
-    // a duplicate key on the id means an earlier try already inserted this row
-    if (res.error && res.error.code !== '23505') return { error: res.error.code === '23505' ? DUPLICATE : res.error.message }
-    return {}
+    if (res.error?.code === '23505') {
+      // our own earlier try (the id is there), or another category with that name
+      const { data, error } = await db.from('categories').select('id').eq('id', p.id).maybeSingle()
+      if (error) return { error: error.message }
+      return data ? {} : { refuse: DUPLICATE }
+    }
+    return res.error ? { error: res.error.message } : {}
   }
   const res = p.payload.action === 'delete' ? await t.delete().eq('id', p.target_id).select('id') : await t.update(p.payload.changes).eq('id', p.target_id).select('id')
-  if (res.error) return { error: res.error.code === '23503' ? USED : res.error.code === '23505' ? DUPLICATE : res.error.message }
+  if (res.error?.code === '23503') return { refuse: USED }
+  if (res.error?.code === '23505') return { refuse: DUPLICATE }
+  if (res.error) return { error: res.error.message }
   return res.data?.length ? {} : { error: 'That category is no longer there.' }
 }
