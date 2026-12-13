@@ -451,7 +451,7 @@ function RecurringTile({ a }) {
       {shown.length > 0 && (
         <span className="flex items-center">
           {shown.map((r, i) => (
-            <span key={r.id} className="relative rounded-full ring-2 ring-white/35" style={{ marginLeft: i ? -6 : 0, zIndex: 10 - i }}>
+            <span key={r.id} className="relative flex shrink-0 rounded-full ring-2 ring-white/35" style={{ marginLeft: i ? -6 : 0, zIndex: 10 - i }}>
               <MerchantIcon name={r.name} className="size-6 rounded-full bg-white text-xs">
                 {r.icon}
               </MerchantIcon>
