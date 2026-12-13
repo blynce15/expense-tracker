@@ -11,6 +11,7 @@ import { activeFilterCount, EMPTY_FILTER } from './lib/filters'
 import { fetchLastUsedAccountId, fetchLookups, lookupCache } from './lib/lookups'
 import { needsOnboarding } from './lib/onboarding'
 import { fetchProfile } from './lib/profile'
+import { syncReminders } from './lib/push'
 import { navigate, useRoute } from './lib/useRoute'
 import { useOnline } from './lib/useOnline'
 import { useSession } from './lib/useSession'
@@ -102,6 +103,20 @@ function App() {
         return ensureDefaultCategories().then(() => Promise.all([fetchLookups(), fetchLastUsedAccountId()]))
       })
       .catch((e) => console.error('Startup data:', e))
+  }, [userId])
+
+  // Keep this phone's reminder address fresh: at start and whenever the app comes back (at most once an hour)
+  useEffect(() => {
+    if (!userId) return
+    const sync = () => {
+      if (document.visibilityState === 'visible') syncReminders().catch((e) => console.error('Reminders sync:', e))
+    }
+    const t = setTimeout(sync, 3000)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', sync)
+    }
   }, [userId])
 
   if (session === undefined) return null

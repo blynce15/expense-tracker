@@ -278,7 +278,7 @@ export default function Settings({ session }) {
                 color="#e64980"
                 icon="bell"
                 title="Payment reminders"
-                sub={reminders ? 'The morning before it’s due' : 'The day before each payment'}
+                sub="The day before and on the day"
                 on={!!reminders}
                 onToggle={toggleReminders}
               />

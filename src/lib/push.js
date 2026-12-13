@@ -42,6 +42,20 @@ export async function turnOnReminders() {
   if (error) throw error
 }
 
+// On every app open (and when you come back to it): if this phone has reminders on, save its current
+// address again. iPhones sometimes change it quietly; without this the server would keep sending to the
+// old one and reminders would stop. Never asks for permission and never turns reminders on by itself.
+let lastSync = 0
+export async function syncReminders() {
+  if (!pushSupported() || Notification.permission !== 'granted' || Date.now() - lastSync < 60 * 60 * 1000) return
+  lastSync = Date.now()
+  const sub = await currentSubscription()
+  if (!sub) return
+  const { endpoint, keys } = sub.toJSON()
+  const { error } = await supabase.from('push_subscriptions').upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endpoint' })
+  if (error) throw error
+}
+
 export async function turnOffReminders() {
   const sub = await currentSubscription()
   if (!sub) return
