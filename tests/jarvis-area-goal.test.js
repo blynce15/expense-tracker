@@ -104,11 +104,11 @@ describe('goal create', () => {
     expect(p.error).toMatch(/General savings has €2\.000,00/)
   })
 
-  it('refuses an empty name, a bad target, a bad deadline and a duplicate name', () => {
+  it('refuses an empty name, a bad target and a bad deadline; a duplicate name is allowed like in the app', () => {
     expect(propose({ action: 'create', name: ' ', target: 10 }).error).toMatch(/name/)
     expect(propose({ action: 'create', name: 'X', target: 0 }).error).toMatch(/Target/)
     expect(propose({ action: 'create', name: 'X', target: 10, deadline: '2027-02-30' }).error).toMatch(/valid date/)
-    expect(propose({ action: 'create', name: 'trip', target: 10 }).error).toMatch(/already a goal/)
+    expect(propose({ action: 'create', name: 'trip', target: 10 }).error).toBeUndefined()
   })
 
   it('confirm creates the goal and its move with the right ids', async () => {
@@ -243,46 +243,67 @@ describe('goal add_money', () => {
 })
 
 describe('goal take_out', () => {
-  // Trip holds €1.000 split over two accounts: A has €300 of it, B €700; General is the rest
-  const split = () =>
-    makeCtx({
-      savingsStart: [100000, 0],
+  // Trip holds €2.000: €300 in Savings A (the first account), €1.700 in Savings B (the richer one)
+  const split = (a = 30000, b = 170000) => {
+    const ctx = makeCtx({
+      savingsStart: [0, 0],
       txs: [
         { id: 't1', type: 'transfer', amount_cents: 30000, date: TODAY, account_id: 'rev', to_account_id: 'sa', goal_id: GOAL_TRIP },
-        { id: 't2', type: 'transfer', amount_cents: 70000, date: TODAY, account_id: 'rev', to_account_id: 'sb', goal_id: GOAL_TRIP },
+        { id: 't2', type: 'transfer', amount_cents: 170000, date: TODAY, account_id: 'rev', to_account_id: 'sb', goal_id: GOAL_TRIP },
       ],
     })
-  const withBalances = () => {
-    const ctx = split()
-    ctx.accounts[1].balance_cents = 130000 // A
-    ctx.accounts[2].balance_cents = 70000 // B (richest? no: A is)
+    ctx.accounts[1].balance_cents = a
+    ctx.accounts[2].balance_cents = b
     return ctx
   }
 
-  it('takes from the savings account with the most money', () => {
-    const ctx = withBalances()
-    const p = propose({ action: 'take_out', goal: 'Trip', amount: 400, to: 'Revolut' }, ctx)
+  it('takes from the savings account with the most money, not the first one', () => {
+    const p = propose({ action: 'take_out', goal: 'Trip', amount: 400, to: 'Revolut' }, split())
     expect(p.error).toBeUndefined()
-    expect(p.payload.row).toMatchObject({ type: 'transfer', account_id: 'sa', to_account_id: 'rev', goal_id: GOAL_TRIP, note: 'Trip' })
+    expect(p.payload.row).toMatchObject({ type: 'transfer', account_id: 'sb', to_account_id: 'rev', goal_id: GOAL_TRIP, note: 'Trip' })
     expect(p.preview).toContain('Take €400,00 out of Trip to Revolut')
     expect(p.preview).toContain('Revolut: €413,96 → €813,96')
-    expect(p.preview).toContain('Trip: €1.000,00 → €600,00 of €3.000,00')
+    expect(p.preview).toContain('Trip: €2.000,00 → €1.600,00 of €3.000,00')
   })
 
-  it('refused when the richest account would go below €0', () => {
-    const ctx = withBalances()
-    ctx.accounts[1].balance_cents = 30000
-    ctx.accounts[2].balance_cents = 20000
-    expect(propose({ action: 'take_out', goal: 'Trip', amount: 400, to: 'Revolut' }, ctx).error).toMatch(/Not enough money in Savings A/)
+  it('refused when the richest account would go below €0, even though the first could cover it', () => {
+    // A €250, B €300 (richest): taking €350 fits the goal (€2.000) but not B
+    const p = propose({ action: 'take_out', goal: 'Trip', amount: 350, to: 'Revolut' }, split(25000, 30000))
+    expect(p.error).toMatch(/Not enough money in Savings B/)
   })
 
   it('refused when the goal would go below €0', () => {
-    const ctx = withBalances()
-    expect(propose({ action: 'take_out', goal: 'Trip', amount: 1100, to: 'Revolut' }, ctx).error).toMatch(/Trip has €1\.000,00/)
+    expect(propose({ action: 'take_out', goal: 'Trip', amount: 2100, to: 'Revolut' }, split(30000, 300000)).error).toMatch(/Trip has €2\.000,00/)
+  })
+
+  it('confirm: balances changed since proposing, the richest account is now too low', async () => {
+    const p = propose({ action: 'take_out', goal: 'Trip', amount: 400, to: 'Revolut' }, split())
+    ctxRef.ctx = split(30000, 20000)
+    const db = fakeDb([toPending('p1', p)])
+    expect((await confirmChange(db, 'p1', TODAY)).text).toMatch(/Not enough money in Savings B/)
+    expect(db.t.transactions).toHaveLength(0)
+  })
+
+  it('confirm: the goal lost money since proposing', async () => {
+    const p = propose({ action: 'take_out', goal: 'Trip', amount: 400, to: 'Revolut' }, split())
+    const ctx = split()
+    ctx.goalsState.moves = [{ id: 'm', from_goal_id: GOAL_TRIP, to_goal_id: null, amount_cents: 190000, date: TODAY }]
+    ctxRef.ctx = ctx
+    const db = fakeDb([toPending('p1', p)])
+    expect((await confirmChange(db, 'p1', TODAY)).text).toMatch(/Trip has/)
+    expect(db.t.transactions).toHaveLength(0)
+  })
+
+  it('a meal card is not offered as the card side', () => {
+    const ctx = split()
+    ctx.accounts.push({ id: 'meal', name: 'Coverflex', type: 'meal', archived: false, starting_balance_cents: 0, balance_cents: 90000 })
+    const p = propose({ action: 'add_money', goal: 'Trip', amount: 10, from: 'Coverflex' }, ctx)
+    expect(p.error).toMatch(/No card or goal matches/)
+    expect(p.choices).not.toContain('Coverflex')
   })
 
   it('to another goal or General is a goal move', async () => {
-    const ctx = withBalances()
+    const ctx = split()
     const p = propose({ action: 'take_out', goal: 'Trip', amount: 100, to: 'general savings' }, ctx)
     expect(p.payload.move).toEqual({ from_goal_id: GOAL_TRIP, to_goal_id: null, amount_cents: 10000, date: TODAY })
     ctxRef.ctx = ctx

@@ -35,7 +35,7 @@ function pickGoal(ctx, input, label = 'goal') {
   return { id: r.item.id }
 }
 
-const cardsOf = (ctx) => ctx.accounts.filter((a) => a.type !== 'savings' && !a.archived)
+const cardsOf = (ctx) => ctx.accounts.filter((a) => (a.type === 'debit' || a.type === 'cash') && !a.archived)
 
 // The other side of add money / take out: a goal (General included) or a card
 function pickSide(ctx, input, label) {
@@ -66,7 +66,6 @@ function proposeCreate(input, ctx) {
   if (!name) return { error: 'Give the goal a name.' }
   const t = toCents(input.target)
   if (t.error) return { error: `Target: ${t.error}` }
-  if (ctx.goalsState.goals.some((g) => g.name.trim().toLowerCase() === name.toLowerCase())) return { error: `There is already a goal called "${name}".` }
   const deadline = input.deadline ?? null
   if (deadline !== null && !validDate(deadline)) return { error: `"${deadline}" isn't a valid date. Use YYYY-MM-DD, for example 2026-12-13.` }
   let start = 0
@@ -107,7 +106,6 @@ function proposeEdit(input, ctx) {
   if (input.name !== undefined) {
     const name = String(input.name ?? '').trim()
     if (!name) return { error: 'Give the goal a name.' }
-    if (ctx.goalsState.goals.some((x) => x.id !== goal.id && x.name.trim().toLowerCase() === name.toLowerCase())) return { error: `There is already a goal called "${name}".` }
     if (name !== goal.name) { changes.name = name; lines.push(`Name: ${goal.name} → ${name}`) }
   }
   if (input.icon !== undefined) {
@@ -245,13 +243,10 @@ export function check(ctx, extras, p, fresh) {
   const { action } = p.payload
   const state = ctx.goalsState
   if (action === 'edit') {
-    const name = p.payload.changes.name
-    if (name && state.goals.some((x) => x.id !== p.target_id && x.name.trim().toLowerCase() === name.toLowerCase())) return `There is already a goal called "${name}".`
     return null
   }
   if (action === 'create') {
     const { name, start_with_cents: start, move_id, date } = p.payload
-    if (!fresh?.goal && state.goals.some((g) => g.name.trim().toLowerCase() === name.toLowerCase())) return `There is already a goal called "${name}".`
     if (!start || fresh?.move) return null
     const s = fresh?.goal ? state : { ...state, goals: [...state.goals, { id: p.id, name }] }
     return goalProblem(s, { moves: [...state.moves, { id: move_id, ...moveRow(null, p.id, start, date) }] })
