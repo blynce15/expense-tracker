@@ -225,6 +225,20 @@ export function proposeDelete(ctx, current) {
   return { kind: 'delete', target_id: current.id, payload: null, snapshot: current, preview }
 }
 
+// The transaction a recurring "Paid" / "Received" creates.
+export function payRowFor(entry, payload) {
+  return {
+    type: entry.type === 'income' ? 'income' : 'expense',
+    amount_cents: payload.amount_cents,
+    date: payload.date,
+    account_id: payload.account_id,
+    to_account_id: null,
+    category_id: entry.category_id ?? null,
+    note: entry.name,
+    goal_id: payload.goal_id ?? null,
+  }
+}
+
 export function proposePayRecurring(input, ctx) {
   const r = resolve(ctx.recurring, input.recurring, 'recurring payment')
   if (r.error) return { error: r.error, choices: r.choices }
@@ -247,16 +261,8 @@ export function proposePayRecurring(input, ctx) {
   if (!account_id) return { error: 'Which account should this use?' }
   const g = resolveGoal(ctx, input.goal)
   if (g.error) return g
-  const row = {
-    type: entry.type === 'income' ? 'income' : 'expense',
-    amount_cents,
-    date,
-    account_id,
-    to_account_id: null,
-    category_id: entry.category_id ?? null,
-    note: entry.name,
-    goal_id: g.goal_id ?? null,
-  }
+  const payload = { recurring_id: entry.id, amount_cents, account_id, date, goal_id: g.goal_id ?? null }
+  const row = payRowFor(entry, payload)
   const problem = checkChange(ctx, null, row)
   if (problem) return { error: problem }
   const preview = previewText({
@@ -270,7 +276,7 @@ export function proposePayRecurring(input, ctx) {
   return {
     kind: 'pay_recurring',
     target_id: entry.id,
-    payload: { recurring_id: entry.id, amount_cents, account_id, date, goal_id: row.goal_id },
+    payload,
     snapshot: entry,
     preview,
   }
