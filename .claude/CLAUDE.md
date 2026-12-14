@@ -298,7 +298,7 @@ Done (published 2026-12-13):
 - Phone reminders rethought (owner: sometimes missing, didn't like the layout; chose "One sentence", no emojis). Wording (reminderText / pensionText in api/remind.js): "Payment tomorrow" / "Netflix, €12,99, from Main card."; "Payment today" (same body; only while not marked paid); several: "3 payments tomorrow" / "Netflix, Spotify and Uber, €42,48 in total."; income (day before only): "Income tomorrow" / "Salary, €2.100, into Main card."; on the 1st: "Pension update" / "Add this month's numbers. Last updated 31 Oct." Reliability: sent with urgency high (iPhone held normal ones back); two cron runs (vercel.json: 08:00 UTC and 15:00 UTC `?run=afternoon`), each sends only what isn't in reminder_log as sent (planReminders), so the afternoon catches up and nothing goes twice; every send is logged (table reminder_log, migration 022: kind due_tomorrow | due_today | income_tomorrow | pension, item_id, for_date, title, body, status sent | failed | no_phone, detail = Apple's answer; unique per user/kind/item/date, nulls not distinct; owner can select/delete, service_role select/insert/update; delete_my_data clears it). Look there first when a reminder is missing (Vercel keeps logs 1 hour only). The phone re-saves its push address at start and when the app comes back, at most once an hour (syncReminders in src/lib/push.js; never asks permission or turns reminders on). Profile line: "The day before and on the day". Old 27 Oct phone entry removed. Tests: tests/remind.test.js. Confirmed on the owner's iPhone (2026-12-13) with a temporary €1 "LynxOS test" payment and Vercel → Cron Jobs → Run (since removed). The Profile "Send a test notification" button is gone and the owner doesn't want it back; to test, use that same trick (VAPID_PRIVATE_KEY and CRON_SECRET are "sensitive" in Vercel and can't be read).
 - Monthly backup task fixed: the 1 Dec run failed (0x8007010B, invalid directory) because the Windows task still pointed at the old project folder Documents\expense-tracker; now Documents\PROJECTS\expense-tracker (action + working directory). Test run OK. If the project folder moves again, update the task.
 
-### 2026-12-13 (Jarvis connector, not yet published)
+### 2026-12-13 (Jarvis connector, published 2026-12-13)
 Done on branch jarvis-expenses:
 - Jarvis, module 1 Expenses (owner wants a "Jarvis" assistant in the Claude app; spec docs/superpowers/specs/2026-12-13-jarvis-connector-expenses-design.md). Remote MCP server at https://expense-tracker-phi-ivory-98.vercel.app/api/mcp (api/mcp.js, helpers api/_jarvis/). Every request runs as the signed-in owner (publishable key + their OAuth token), so row level security applies; no secret key.
 - Money rules moved into src/lib/rules/ (no Supabase import) so the app and the server use the same checks. The app behaves as before.
@@ -306,13 +306,10 @@ Done on branch jarvis-expenses:
 - Sign-in: Supabase OAuth server; first connect opens the LynxOS page "Connect Claude to LynxOS" (/oauth/consent) where the owner signs in and taps Allow. Removing access = remove the connector in Claude's settings.
 - New dependencies (owner approved the SDK): @modelcontextprotocol/sdk, zod. Migration 023 (pending_changes) applied by Claude after a backup. Tests: 219.
 - Owner docs: docs/jarvis/project-instructions.md (paste into a Claude Project "Jarvis") and docs/jarvis/connect.md.
-Left to do:
-- Publish (git push, after the owner says yes).
-- Supabase dashboard: OAuth server on, authorization path /oauth/consent, dynamic client registration on, Site URL set.
-- Connect and test on the owner's iPhone (read, add a €0,01 test, edit, delete, refused overdraft, confirm twice).
+- Published, Supabase OAuth set up, connected and tested live in the Claude app (2026-12-13).
 Known limitation: tokens aren't tied to this connector; any valid LynxOS session token of this Supabase project is accepted. Fine for a single user.
 
-### 2026-12-13 (Jarvis module 2, not yet published)
+### 2026-12-13 (Jarvis module 2, published 2026-12-14)
 Done on branch jarvis-whole-app:
 - Jarvis now covers the whole app: 25 tools. New read tools: get_net_worth, get_portfolio, get_broker_cash, get_pension, get_goal, get_analytics (the Analytics pages as text). They say so when getquin isn't linked or can't be reached, and still answer the rest.
 - New change tools (same proposal, yes, confirm_change flow): propose_goal_change (create, edit, add money, take out, move), propose_recurring_change (create, edit, pause, resume, delete), propose_pension_update (add or edit a month), propose_broker_cash_change, propose_account_change (create, rename, colour, starting balance) and propose_category_change. Each area is a module in api/_jarvis/areas/ with the same money rules as the app (no account or goal below €0, one pension entry per month).
@@ -320,9 +317,10 @@ Done on branch jarvis-whole-app:
 - api/_jarvis/tz.js sets the Lisbon time zone first; vercel.json gives api/mcp.js maxDuration 30.
 - Migration 024 (pending_changes kinds) applied by Claude after a backup on 2026-12-13.
 - Docs updated: docs/jarvis/project-instructions.md and connect.md.
+- Published 2026-12-14. Claude app permissions: read and propose tools "Always allow", confirm_change "Always ask".
+- Live test 2026-12-14 (owner, Claude app): questions, a €1 test goal (create, add money from Revolut; the owner said no to moving it back, then removed the goal and the €1 transfer in the app), pause and resume GoFit (next due unchanged), saying no cancels. Database checked afterwards: no leftovers, balances as before.
 Left to do:
-- Publish (git push, after the owner says yes).
-- Live test on the owner's iPhone: pension question, net worth, "how am I doing vs usual", a €1 test goal from General savings and back, pause and resume a recurring payment, add and remove a €1 broker cash entry, create and delete a test category.
+- Not yet tried live: broker cash add/remove and category create/delete (no proposals for them in pending_changes).
 
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).
