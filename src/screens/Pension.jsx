@@ -40,7 +40,7 @@ function pressUnits(text, key) {
   if (text === '0') return key
   return text + key
 }
-const unitsToPad = (n) => (n ? String(Number(n)) : '')
+const unitsToPad = (n) => (n == null || n === '' ? '' : String(Number(n)))
 
 // ───────── the page ─────────
 export default function Pension() {
@@ -416,7 +416,7 @@ function Setup({ onClose, onDone }) {
           <PadRow label="Value now" value={value ? formatCents(valueCents) : null} on={pad === 'value'} onClick={() => setPad('value')} />
           <PadRow label="You put in so far" hint="Everything since you opened it" value={putIn ? formatCents(putCents) : null} on={pad === 'putIn'} onClick={() => setPad('putIn')} />
           <PadRow label="Company put in so far" hint="Everything your employer added" value={company ? formatCents(companyCents) : null} on={pad === 'company'} onClick={() => setPad('company')} />
-          <PadRow label="Units" value={unitText ? units(unitCount) : null} on={pad === 'units'} onClick={() => setPad('units')} />
+          <PadRow label="Units held" hint="Everything you hold today" value={unitText ? units(unitCount) : null} on={pad === 'units'} onClick={() => setPad('units')} />
         </div>
       )}
       {error && <p className="text-sm text-loss">{error}</p>}
@@ -431,7 +431,7 @@ function Setup({ onClose, onDone }) {
       {pad === 'value' && <AmountPad label="Value now" amount={value} onChange={setValue} onDone={() => setPad(null)} />}
       {pad === 'putIn' && <AmountPad label="You put in so far" amount={putIn} onChange={setPutIn} onDone={() => setPad(null)} />}
       {pad === 'company' && <AmountPad label="Company put in so far" amount={company} onChange={setCompany} onDone={() => setPad(null)} />}
-      {pad === 'units' && <AmountPad label="Units" amount={unitText} onChange={setUnitText} onDone={() => setPad(null)} prefix="" press={pressUnits} />}
+      {pad === 'units' && <AmountPad label="Units held" amount={unitText} onChange={setUnitText} onDone={() => setPad(null)} prefix="" press={pressUnits} />}
     </FullPage>
   )
 }
@@ -488,6 +488,10 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
   const unitCount = Number(unitText || 0)
   const before = sorted.filter((e) => e.date < date)
   const putBefore = before.reduce((s, e) => s + e.put_in_cents + (e.company_put_in_cents ?? 0), 0)
+  // Each entry holds the units bought since the one before; the first holds everything before LynxOS
+  const unitsBefore = before.reduce((s, e) => s + (Number(e.units) || 0), 0)
+  const unitsHeld = unitsBefore + unitCount
+  const unitsOk = before.length ? unitText !== '' && unitCount >= 0 : unitCount > 0
   const growth = prev ? valueCents - prev.value_cents - addedNow : null
   const totalGain = valueCents - putBefore - addedNow
 
@@ -530,12 +534,18 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
             on={pad === 'company'}
             onClick={() => setPad('company')}
           />
-          <PadRow label="Units" hint={prev ? `Last month ${units(prev.units)}` : null} value={unitText ? units(unitCount) : null} on={pad === 'units'} onClick={() => setPad('units')} />
+          <PadRow
+            label={isStart ? 'Units held' : 'Units bought'}
+            hint={isStart ? 'Everything before LynxOS' : prev ? `This month · last month ${units(Number(prev.units) || 0)}` : 'This month'}
+            value={unitText ? units(unitCount) : null}
+            on={pad === 'units'}
+            onClick={() => setPad('units')}
+          />
         </div>
         {valueCents > 0 && (
           <div className="grid grid-cols-3 gap-1.5">
             {growth != null && <Result label="Growth" value={signed(growth, true)} tone={growth < 0 ? 'text-loss' : 'text-gain'} />}
-            <Result label="Per unit" value={unitCount > 0 ? perUnit(valueCents / unitCount) : '—'} />
+            <Result label="Per unit" value={unitsHeld > 0 ? perUnit(valueCents / unitsHeld) : '—'} />
             <Result label="Total gain" value={signed(totalGain)} tone={totalGain < 0 ? 'text-loss' : 'text-gain'} />
           </div>
         )}
@@ -547,7 +557,7 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
               return savePensionEntry({ id: existing?.id, date, value_cents: valueCents, put_in_cents: putCents, company_put_in_cents: companyCents, units: unitCount })
             })
           }
-          disabled={busy || !(valueCents > 0 && unitCount > 0)}
+          disabled={busy || !(valueCents > 0 && unitsOk)}
           className="w-full rounded-full bg-cobalt py-4 text-base font-bold text-white shadow-[0_10px_20px_-12px_rgba(31,79,224,0.9)] disabled:opacity-40"
         >
           {entry ? 'Save' : `Save ${monthOf(date, 'long')}`}
@@ -565,7 +575,7 @@ function UpdateSheet({ fund, entries, entry, onClose, onSaved }) {
       {pad === 'value' && <AmountPad label="Value now" amount={value} onChange={setValue} onDone={() => setPad(null)} />}
       {pad === 'putIn' && <AmountPad label={isStart ? 'You put in so far' : 'You put in'} amount={putIn} onChange={setPutIn} onDone={() => setPad(null)} />}
       {pad === 'company' && <AmountPad label={isStart ? 'Company put in so far' : 'Company put in'} amount={company} onChange={setCompany} onDone={() => setPad(null)} />}
-      {pad === 'units' && <AmountPad label="Units" amount={unitText} onChange={setUnitText} onDone={() => setPad(null)} prefix="" press={pressUnits} />}
+      {pad === 'units' && <AmountPad label={isStart ? 'Units held' : 'Units bought'} amount={unitText} onChange={setUnitText} onDone={() => setPad(null)} prefix="" press={pressUnits} />}
     </Sheet>
   )
 }

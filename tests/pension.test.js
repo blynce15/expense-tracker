@@ -3,13 +3,14 @@ import { describe, expect, test, vi } from 'vitest'
 vi.mock('../src/lib/profile', () => ({ fetchProfile: async () => null, savePensionFund: async () => {} }))
 const { entryForMonth, isPensionDue, pensionSummary, pensionValueOn } = await import('../src/lib/pension')
 
-// Starting point in June (everything put in before LynxOS), then monthly updates: €100 from you, €50 from the company
+// Starting point in June (everything put in and every unit held before LynxOS), then monthly updates:
+// €100 from you, €50 from the company, and the units bought that month
 const entries = [
-  { id: 'oct', date: '2026-10-31', value_cents: 1262400, put_in_cents: 10000, company_put_in_cents: 5000, units: '2512.4' },
+  { id: 'oct', date: '2026-10-31', value_cents: 1262400, put_in_cents: 10000, company_put_in_cents: 5000, units: '30.4' },
   { id: 'jun', date: '2026-06-30', value_cents: 1180000, put_in_cents: 900000, company_put_in_cents: 250000, units: '2391.2' },
-  { id: 'jul', date: '2026-07-31', value_cents: 1214000, put_in_cents: 10000, company_put_in_cents: 5000, units: '2421.5' },
-  { id: 'aug', date: '2026-08-31', value_cents: 1209500, put_in_cents: 10000, company_put_in_cents: 5000, units: '2451.9' },
-  { id: 'sep', date: '2026-09-30', value_cents: 1238000, put_in_cents: 10000, company_put_in_cents: 5000, units: '2482.0' },
+  { id: 'jul', date: '2026-07-31', value_cents: 1214000, put_in_cents: 10000, company_put_in_cents: 5000, units: '30.3' },
+  { id: 'aug', date: '2026-08-31', value_cents: 1209500, put_in_cents: 10000, company_put_in_cents: 5000, units: '30.4' },
+  { id: 'sep', date: '2026-09-30', value_cents: 1238000, put_in_cents: 10000, company_put_in_cents: 5000, units: '30.1' },
 ]
 
 describe('pension summary', () => {
@@ -31,13 +32,22 @@ describe('pension summary', () => {
     const t = pensionSummary([...entries, { date: '2025-12-31', value_cents: 1000000, put_in_cents: 0, units: '2100' }], '2026-11-06')
     // from 1.000.000: 1.262.400 − 1.000.000 − (1.150.000 + 4 × 15.000) is negative: the June entry counts as money added
     expect(t.year.since).toBe('2025-12-31')
-    expect(t.unitsAdded).toBeCloseTo(412.4)
+    expect(t.units).toBeCloseTo(4612.4) // 2.100 + 2.391,2 + 4 months
+    expect(t.unitsAdded).toBeCloseTo(2512.4)
   })
-  test('price per unit and its change since the first entry', () => {
+  test('units held = every entry\'s units added up; price per unit uses them', () => {
     expect(s.perUnit).toBeCloseTo(1262400 / 2512.4)
     expect(s.perUnitChange).toBeCloseTo(1262400 / 2512.4 / (1180000 / 2391.2) - 1)
-    expect(s.units).toBe(2512.4)
+    expect(s.units).toBeCloseTo(2512.4)
     expect(s.unitsAdded).toBeCloseTo(121.2)
+  })
+  test('history carries the units held after each entry', () => {
+    expect(s.history.map((h) => h.unitsTotal)).toEqual([2512.4, 2482, 2451.9, 2421.5, 2391.2].map((n) => expect.closeTo(n, 6)))
+  })
+  test('a month with no units bought keeps the total', () => {
+    const t = pensionSummary([...entries, { id: 'nov', date: '2026-11-30', value_cents: 1270000, put_in_cents: 0, company_put_in_cents: 0, units: '0' }], '2026-12-06')
+    expect(t.units).toBeCloseTo(2512.4)
+    expect(t.perUnit).toBeCloseTo(1270000 / 2512.4)
   })
   test('history newest first with each month’s growth (change − money added)', () => {
     expect(s.history.map((h) => h.id)).toEqual(['oct', 'sep', 'aug', 'jul', 'jun'])

@@ -287,7 +287,11 @@ describe('topics match the app', () => {
   const c2 = { ...ctx, recurring: recurringList }
   const db = () => dbWith({ transactions: all })
   const month = { kind: 'month', key: '2026-12' }
-  const a = buildAnalytics(month, accounts, recurringList, all)
+  // Worked out after the outer beforeEach fixed today at 13 December (not when the file loads)
+  let a
+  beforeEach(() => {
+    a = buildAnalytics(month, accounts, recurringList, all)
+  })
 
   it('categories: vs usual for the fixture', async () => {
     const text = await getAnalytics(db(), c2, { topic: 'categories' })

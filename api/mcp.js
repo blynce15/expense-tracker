@@ -221,7 +221,7 @@ function buildServer(db) {
   )
   propose(
     'propose_pension_update',
-    'Propose this month\'s pension numbers. Actions: add (date optional, value, you_put_in and company_put_in since the last entry, units) or edit (month YYYY-MM, then the fields that change). One entry per month. App only: deleting an entry (Investments → Pension → History) and setting up or removing the pension fund (Investments → Pension).',
+    'Propose this month\'s pension numbers. Actions: add (date optional, value, you_put_in and company_put_in since the last entry, units bought since the last entry) or edit (month YYYY-MM, then the fields that change). One entry per month. App only: deleting an entry (Investments → Pension → History) and setting up or removing the pension fund (Investments → Pension).',
     {
       action: z.string().max(200).describe('add | edit'),
       date: day('Date').optional().describe('add only; today if left out'),
@@ -229,7 +229,7 @@ function buildServer(db) {
       value: money.optional().describe('Pension value in euros'),
       you_put_in: money.optional().describe('Your money added since the previous entry'),
       company_put_in: money.optional().describe('The employer\'s money added since the previous entry'),
-      units: z.union([z.string().max(200), z.number()]).optional().describe('Units held now'),
+      units: z.union([z.string().max(200), z.number()]).optional().describe('Units bought since the last entry (0 if none). Units held = all entries added up.'),
     },
     async (a, ctx) => {
       if (!['add', 'edit'].includes(a.action)) {

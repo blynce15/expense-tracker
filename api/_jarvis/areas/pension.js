@@ -30,11 +30,16 @@ function putCents(amount, label) {
   return r.error ? { error: `${label}: ${r.error}` } : r
 }
 
-function unitsOf(u) {
+// Each entry holds the units bought since the one before (0 allowed); the first holds every unit held before
+// LynxOS, so it must be above 0
+function unitsOf(u, first = false) {
   const n = typeof u === 'number' ? u : Number(String(u).trim().replace(',', '.'))
-  if (!Number.isFinite(n) || n <= 0 || n > 1e12) return { error: 'Units must be a number above 0.' }
+  if (first && !(n > 0)) return { error: 'The first entry holds all units you had before LynxOS, so it must be above 0.' }
+  if (!Number.isFinite(n) || n < 0 || n > 1e12) return { error: 'Units must be a number, 0 or more.' }
   return { units: n }
 }
+
+const unitsBefore = (entries, date) => entries.filter((e) => e.date < date).reduce((s, e) => s + (Number(e.units) || 0), 0)
 
 const unitsText = (n) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: 4 })
 
@@ -61,7 +66,7 @@ const signed = (c) => `${c < 0 ? '−' : '+'}${formatCents(Math.abs(c))}`
 function lines(fund, entries, row, head) {
   const r = results(entries.filter((e) => e.date.slice(0, 7) !== row.date.slice(0, 7)), row.date, row.value_cents, row.put_in_cents, row.company_put_in_cents)
   const out = [`${head} ${monthText(row.date)}${fund?.name ? ` · ${fund.name}` : ''}`, `Value: ${formatCents(row.value_cents)}`, `You put in: ${formatCents(row.put_in_cents)}`, `Company put in: ${formatCents(row.company_put_in_cents)}`]
-  if (row.units) out.push(`Units: ${unitsText(row.units)}`)
+  out.push(`Units bought: ${unitsText(row.units)} · units held after: ${unitsText(unitsBefore(entries.filter((e) => e.date.slice(0, 7) !== row.date.slice(0, 7)), row.date) + row.units)}`)
   if (r.growth != null) out.push(`Growth this month: ${signed(r.growth)}`)
   out.push(`Total gain: ${signed(r.total)}`)
   return out
@@ -91,7 +96,7 @@ function proposeAdd(input, ctx, extras) {
     if (r.error) return r
     company = r.cents
   }
-  if (input.units === undefined || input.units === null) return { error: 'How many units do you hold now?' }
+  if (input.units === undefined || input.units === null) return { error: 'How many units did you buy since the last update? (0 if none)' }
   const u = unitsOf(input.units)
   if (u.error) return u
   const units = u.units
@@ -123,7 +128,8 @@ function proposeEdit(input, ctx, extras) {
     changes.company_put_in_cents = r.cents
   }
   if (input.units !== undefined) {
-    const u = unitsOf(input.units)
+    const isFirst = [...entries].sort((a, b) => (a.date < b.date ? -1 : 1))[0]?.id === cur.id
+    const u = unitsOf(input.units, isFirst)
     if (u.error) return u
     changes.units = u.units
   }
@@ -134,7 +140,7 @@ function proposeEdit(input, ctx, extras) {
   const out = [`Change pension update for ${monthText(cur.date)}${fund.name ? ` · ${fund.name}` : ''}`]
   const money = { value_cents: 'Value', put_in_cents: 'You put in', company_put_in_cents: 'Company put in' }
   for (const [f, label] of Object.entries(money)) if (changes[f] !== undefined) out.push(`${label}: ${formatCents(cur[f] ?? 0)} → ${formatCents(changes[f])}`)
-  if (changes.units !== undefined) out.push(`Units: ${unitsText(cur.units)} → ${unitsText(changes.units)}`)
+  if (changes.units !== undefined) out.push(`Units bought: ${unitsText(cur.units)} → ${unitsText(changes.units)}`)
   const r = results(entries.filter((e) => e.id !== cur.id), cur.date, next.value_cents, next.put_in_cents, next.company_put_in_cents ?? 0)
   out.push(`Total gain: ${signed(r.total)}`)
   return { kind, target_id: cur.id, payload: { action: 'edit', changes }, snapshot: pick(cur), preview: out.join('\n') }

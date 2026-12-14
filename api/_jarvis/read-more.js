@@ -177,13 +177,13 @@ export async function getPension(db, ctx, { extras } = {}) {
     `Put in so far: ${e(s.putIn)} (you ${e(s.you)}, company ${e(s.company)})`,
     `Growth: ${sign(s.gain)} (${spct(s.rate)})`,
     `This year: ${sign(s.year.cents)} (${spct(s.year.rate)})`,
-    `Units: ${plain(s.units)}${s.perUnit != null ? ` · value per unit ${e(Math.round(s.perUnit))}` : ''}`,
+    `Units held: ${plain(s.units)}${s.perUnit != null ? ` · value per unit ${e(Math.round(s.perUnit))}` : ''}`,
     due ? `This month's update is due. Last updated ${dateLabel(s.last.date)}.` : "This month's update is done.",
     '',
     'HISTORY (newest first)',
   ]
   for (const h of s.history) {
-    lines.push(`- [${h.id}] ${dateLabel(h.date)}${h.start ? ' (start)' : ''} · value ${e(h.value_cents)} · you ${e(h.put_in_cents)} · company ${e(h.company)} · units ${plain(Number(h.units) || 0)}`)
+    lines.push(`- [${h.id}] ${dateLabel(h.date)}${h.start ? ' (start)' : ''} · value ${e(h.value_cents)} · you ${e(h.put_in_cents)} · company ${e(h.company)} · units ${h.start ? 'held' : 'bought'} ${plain(Number(h.units) || 0)} (held after ${plain(h.unitsTotal)})`)
   }
   return lines.join('\n')
 }

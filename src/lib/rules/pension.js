@@ -1,10 +1,11 @@
 import { todayISO } from './dates.js'
 
 // Pension fund (Investments → Pension): not an account, no money moves. Once a month the owner types in what
-// the fund is worth, how much went in since the last time and how many units they hold.
+// the fund is worth, how much went in since the last time and how many units they bought since the last time.
 // Table pension_entries (migrations 020, 021): { id, date, value_cents, put_in_cents, company_put_in_cents, units },
 // one per calendar month. put_in_cents = your money added since the previous entry, company_put_in_cents = your
-// employer's. The first entry is the starting point: everything put in before LynxOS.
+// employer's. units = units bought since the previous entry (0 allowed). The first entry is the starting point:
+// everything put in and every unit held before LynxOS. Units held = all entries' units added up.
 // Gain = market growth only: value − everything put in (yours and the company's).
 // The fund's name and provider: user_settings.answers.pension = { name, provider }.
 
@@ -24,7 +25,10 @@ export function pensionSummary(entries, today = todayISO()) {
   const fromCompany = list.reduce((s, e) => s + company(e), 0)
   const putIn = you + fromCompany
   const gain = last.value_cents - putIn
-  const perUnit = (e) => (units(e) > 0 ? e.value_cents / units(e) : null) // cents per unit
+  // Units held after each entry (running total)
+  const held = new Map()
+  list.reduce((sum, e) => (held.set(e, sum + units(e)), sum + units(e)), 0)
+  const perUnit = (e) => (held.get(e) > 0 ? e.value_cents / held.get(e) : null) // cents per unit
 
   // This year: from the last entry before 1 January (else the first entry this year) to the latest one,
   // leaving out the money added in between
@@ -40,7 +44,7 @@ export function pensionSummary(entries, today = todayISO()) {
     .map((e, i) => {
       running += added(e)
       const prev = list[i - 1]
-      return { ...e, start: i === 0, putInTotal: running, company: company(e), growth: prev ? e.value_cents - prev.value_cents - added(e) : null }
+      return { ...e, start: i === 0, putInTotal: running, unitsTotal: held.get(e), company: company(e), growth: prev ? e.value_cents - prev.value_cents - added(e) : null }
     })
     .reverse()
 
@@ -58,8 +62,8 @@ export function pensionSummary(entries, today = todayISO()) {
     year: { cents: yearCents, rate: yearBase > 0 ? yearCents / yearBase : 0, since: base.date },
     perUnit: unitNow,
     perUnitChange: unitNow != null && unitFirst ? unitNow / unitFirst - 1 : null,
-    units: units(last),
-    unitsAdded: units(last) - units(base),
+    units: held.get(last),
+    unitsAdded: held.get(last) - held.get(base),
     history,
   }
 }

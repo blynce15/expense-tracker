@@ -109,10 +109,11 @@ describe('pension add', () => {
     expect(pension({ action: 'add', value: 100, units: -1 }).error).toMatch(/Units/)
     expect(pension({ action: 'add', value: 100, date: '2027-01-05' }).error).toMatch(/future/)
     expect(pension({ action: 'add', value: 100, date: '2026-02-30' }).error).toMatch(/valid date/)
-    expect(pension({ action: 'add', value: 100 }).error).toBe('How many units do you hold now?')
-    expect(pension({ action: 'add', value: 100, units: 0 }).error).toMatch(/above 0/)
+    expect(pension({ action: 'add', value: 100 }).error).toBe('How many units did you buy since the last update? (0 if none)')
+    expect(pension({ action: 'add', value: 100, units: 0 }).payload.row.units).toBe(0) // a month with nothing bought
     expect(pension({ action: 'add', value: 100, units: 1, date: '2026-08-05' }).error).toMatch(/before your first pension entry \(2026-09-30\)/)
-    expect(pension({ action: 'edit', month: '2026-11', units: 0 }).error).toMatch(/above 0/)
+    expect(pension({ action: 'edit', month: '2026-09', units: 0 }).error).toMatch(/first entry .* above 0/) // the starting point holds every unit
+    expect(pension({ action: 'edit', month: '2026-11', units: 0 }).payload.changes.units).toBe(0)
     expect(pension({ action: 'nope' }).error).toMatch(/add or edit/)
   })
 
