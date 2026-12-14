@@ -322,6 +322,11 @@ Done on branch jarvis-whole-app:
 Left to do:
 - Not yet tried live: broker cash add/remove and category create/delete (no proposals for them in pending_changes).
 
+### 2026-12-14
+Done:
+- Pension units add up (owner's request): each pension_entries row holds the units bought since the previous entry (0 allowed; the first = all units held before LynxOS); units held, per unit and units this year use the running total, in the app and in Jarvis. Published.
+- Security advisor: migration 025 (applied by Claude) revokes EXECUTE on public.rls_auto_enable() (Supabase's event-trigger helper that turns RLS on for new public tables) from public/anon/authenticated; checked that a new table still gets RLS. Only warning left: leaked password protection (needs Supabase's Pro plan; owner chose to leave it).
+
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).
 - Later: CSV export.
