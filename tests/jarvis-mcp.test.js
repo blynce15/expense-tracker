@@ -1,22 +1,31 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import http from 'node:http'
 
+// Keys as Supabase gives them: the connector's carry the OAuth app's client_id, the app's own login has none
+const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
+const GOOD = jwt({ sub: 'u1', client_id: 'claude' })
+const APP_LOGIN = jwt({ sub: 'u1' })
+const OTHER_APP = jwt({ sub: 'u1', client_id: 'someone-else' })
+const VALID = new Set([GOOD, APP_LOGIN, OTHER_APP])
 const getUser = vi.fn(async (token) => {
+  if (VALID.has(token)) return { data: { user: { id: 'u1' } }, error: null }
   if (token === 'malformed') return { data: { user: null }, error: { message: 'bad jwt', status: 400 } }
   if (token === 'down') return { data: { user: null }, error: { message: 'fetch failed' } }
   return token === 'good' ? { data: { user: { id: 'u1' } }, error: null } : { data: { user: null }, error: { message: 'bad', status: 401 } }
 })
 // A chainable fake database: every step returns the chain; the end of a chain resolves to `answer`
 const dbState = { claimed: [], row: null }
-const chain = () => {
+const chain = (token) => {
   const c = {}
+  // connector_client_ok (migration 026): only the 'claude' client is allowed
+  c.rpc = async () => ({ data: token === GOOD, error: null })
   for (const m of ['from', 'update', 'eq', 'gt', 'select', 'delete', 'lt']) c[m] = () => c
   c.maybeSingle = async () => ({ data: dbState.row, error: null })
   c.then = (ok) => ok({ data: dbState.claimed, error: null })
   return c
 }
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser } }) }))
-vi.mock('../api/_jarvis/db.js', () => ({ userClient: () => chain(), loadContext: async () => ({ accounts: [{ id: 'a1', name: 'Main', type: 'debit', archived: false, balance_cents: 1000, starting_balance_cents: 0 }], recurring: [], goalsState: { goals: [{ id: 'g1', name: 'Holiday' }], accounts: [], transactions: [], moves: [] } }) }))
+vi.mock('../api/_jarvis/db.js', () => ({ userClient: (token) => chain(token), loadContext: async () => ({ accounts: [{ id: 'a1', name: 'Main', type: 'debit', archived: false, balance_cents: 1000, starting_balance_cents: 0 }], recurring: [], goalsState: { goals: [{ id: 'g1', name: 'Holiday' }], accounts: [], transactions: [], moves: [] } }) }))
 
 process.env.VITE_SUPABASE_URL = 'https://example.supabase.co'
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'pk'
@@ -76,6 +85,16 @@ describe('api/mcp', () => {
     expect(res.status).toBe(401)
   })
 
+  it("refuses the app's own login (no client_id): only a connector key works", async () => {
+    const res = await post({ authorization: `Bearer ${APP_LOGIN}` }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect(res.status).toBe(401)
+  })
+
+  it('refuses a key from any OAuth app other than the allowed one', async () => {
+    const res = await post({ authorization: `Bearer ${OTHER_APP}` }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    expect(res.status).toBe(403)
+  })
+
   it('treats a malformed token (status 400) as a bad token', async () => {
     const res = await post({ authorization: 'Bearer malformed' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(401)
@@ -87,12 +106,12 @@ describe('api/mcp', () => {
   })
 
   it('accepts a lower-case bearer scheme', async () => {
-    const res = await post({ authorization: 'bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const res = await post({ authorization: `bearer ${GOOD}` }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(200)
   })
 
   const call = async (name, args) => {
-    const res = await post({ authorization: 'Bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
+    const res = await post({ authorization: `Bearer ${GOOD}` }, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
     return (await res.json()).result
   }
   const ID = '11111111-1111-4111-8111-111111111111'
@@ -126,12 +145,12 @@ describe('api/mcp', () => {
   })
 
   it('answers GET with 405', async () => {
-    const res = await fetch(base, { headers: { authorization: 'Bearer good' } })
+    const res = await fetch(base, { headers: { authorization: `Bearer ${GOOD}` } })
     expect(res.status).toBe(405)
   })
 
   it('lists the 25 tools for a signed-in user', async () => {
-    const res = await post({ authorization: 'Bearer good' }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const res = await post({ authorization: `Bearer ${GOOD}` }, { jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(res.status).toBe(200)
     const { result } = await res.json()
     expect(result.tools.map((t) => t.name).sort()).toEqual([...EXPECTED].sort())

@@ -116,6 +116,8 @@ export async function apply(db, p) {
   else if (action === 'edit') next = list.map((e) => (e.id === id ? p.payload.entry : e))
   else next = list.filter((e) => e.id !== id)
   // Only brokerCash changes; every other answer (name, photo, pension, getquin…) is written back as it is now
-  const res = await db.from('user_settings').upsert({ answers: { ...fresh.answers, brokerCash: next } }, { onConflict: 'user_id' })
-  return res.error ? { error: res.error.message } : {}
+  // update, never insert: the connector may not create a settings row (migration 026); onboarding always makes one
+  const res = await db.from('user_settings').update({ answers: { ...fresh.answers, brokerCash: next } }).not('user_id', 'is', null).select('user_id')
+  if (res.error) return { error: res.error.message }
+  return res.data?.length ? {} : { refuse: 'Finish setting up LynxOS in the app first.' }
 }

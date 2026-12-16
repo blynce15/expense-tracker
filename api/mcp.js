@@ -312,6 +312,16 @@ function buildServer(db) {
   return server
 }
 
+// The OAuth app a key was given to (its client_id claim), or null. Only read after Supabase accepted the key.
+export function clientIdOf(token) {
+  try {
+    const claims = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'))
+    return typeof claims?.client_id === 'string' && claims.client_id ? claims.client_id : null
+  } catch {
+    return null
+  }
+}
+
 export default async function handler(req, res) {
   const host = String(req.headers['x-forwarded-host'] ?? req.headers.host).split(',')[0].trim()
   const auth = String(req.headers.authorization ?? '')
@@ -339,12 +349,23 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Sign in to LynxOS to use this connector.' })
   }
 
+  // Only a key Claude got through the connector sign-in is accepted, never the app's own login (which has no
+  // client_id), and only from the OAuth app the database allows (connector_client_ok, migration 026).
+  if (!clientIdOf(token)) {
+    res.setHeader('WWW-Authenticate', `Bearer resource_metadata="https://${host}/.well-known/oauth-protected-resource"`)
+    return res.status(401).json({ error: 'Sign in to LynxOS through the connector to use it.' })
+  }
+  const db = userClient(token)
+  const allowed = await db.rpc('connector_client_ok')
+  if (allowed.error) return res.status(503).json({ error: 'LynxOS is unavailable, try again' })
+  if (allowed.data !== true) return res.status(403).json({ error: 'This app is not allowed to use LynxOS.' })
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null })
   }
 
-  const server = buildServer(userClient(token))
+  const server = buildServer(db)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   res.on('close', () => {
     transport.close()

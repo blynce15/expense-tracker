@@ -30,6 +30,7 @@ function fakeDb(pc, { entries = [], answers = ANSWERS } = {}) {
       const run = () => {
         const hit = rows.filter((r) => st.f.every(([c, v]) => r[c] === v))
         if (st.op === 'update') {
+          if (name === 'user_settings') upserts.push(st.values) // settings writes (update since migration 026)
           hit.forEach((r) => Object.assign(r, st.values))
           return { data: st.ret || name !== 'pending_changes' ? hit : null, error: null }
         }
@@ -53,6 +54,7 @@ function fakeDb(pc, { entries = [], answers = ANSWERS } = {}) {
         insert(v) { st.op = 'insert'; st.values = v; return b },
         upsert(v) { st.op = 'upsert'; st.values = v; return b },
         eq(c, v) { st.f.push([c, v]); return b },
+        not() { return b },
         gt() { return b },
         order() { return b },
         maybeSingle() { const r = run(); return Promise.resolve({ data: r.data?.[0] ?? null, error: r.error }) },

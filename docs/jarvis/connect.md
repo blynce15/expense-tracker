@@ -18,10 +18,13 @@ Connector address: `https://expense-tracker-phi-ivory-98.vercel.app/api/mcp`
 Claude shows you what it wants to do, word for word. Say yes. Claude then asks to save, and the Claude app shows its own Allow box. Tap Allow. A proposal works once and expires after 10 minutes.
 
 ## What stays in the app
-Jarvis refuses these and tells you which screen to use: deleting or archiving an account, changing an account's type (Profile → Accounts & cards → the account); deleting a goal (Savings → the goal → pencil → Delete goal); deleting a pension entry or setting up or removing the pension (Investments → Pension); settings such as budget day, default account, profile, appearance, notifications, app lock and the getquin link (Profile); Delete all data (Profile → Delete all data).
+Jarvis refuses these and tells you which screen to use: deleting or archiving an account, changing an account's type (Profile → Accounts & cards → the account); deleting a goal (Savings → the goal → pencil → Delete goal); deleting a pension entry or setting up or removing the pension (Investments → Pension); settings such as budget day, default account, profile, appearance, notifications, app lock and the getquin link (Profile); Delete all data (Profile → Delete all data). Since 2026-12-16 the database itself refuses these for the connector too, so they stay app-only even if Jarvis's own checks were skipped.
+
+## Only your Claude
+Only tap Allow on the "Connect Claude to LynxOS" page right after you pressed Connect in your own Claude. Never for a link someone sent you. LynxOS only accepts the Claude connection that was set up on 2026-12-13; a key from any other app sees nothing. If you remove the connector and add it again, Claude gets a new id and Jarvis answers "This app is not allowed to use LynxOS" until Claude adds the new id (a small database change).
 
 ## Remove access
-Claude → Settings → Connectors → LynxOS → Remove. Jarvis can no longer see or change anything.
+Claude → Settings → Connectors → LynxOS → Remove. Removing it in Claude may leave the old connection valid on the LynxOS side; to be sure it's dead, ask Claude (in Claude Code) to take its id off the allowed list.
 
 ## If it says to sign in again
 Open the LynxOS connector in Settings → Connectors and tap Connect again. Sign in on the LynxOS page and tap Allow.

@@ -16,7 +16,7 @@ Single user (the owner). Currency: EUR only.
 - Vercel: hosting, auto-deploys from GitHub
 - vite-plugin-pwa for installability
 - How Claude connects (owner, 2026-11-06): through the Supabase and Vercel plugins (MCP tools), not the .env.backup database address or the vercel CLI. Supabase project id xvnhqrtilpbqrmgcbycc; Vercel team LYNCE (team_UvBMHcw7dNmUNox9kGutiQsx), project expense-tracker (prj_HqQF3yVN1B8aflomuTuP4ZO79tOT). Migrations: apply_migration, and still keep the .sql file in supabase/migrations. Publishing stays `git push` to main. .env.backup is only for the monthly backup script.
-- Jarvis connector (2026-12-13): LynxOS as a Claude custom connector. Server api/mcp.js with helpers in api/_jarvis/; shared money rules in src/lib/rules/; owner docs in docs/jarvis/ (project-instructions.md, connect.md). Sign-in = Supabase's OAuth server; consent page src/screens/OAuthConsent.jsx at /oauth/consent. Module 2 (2026-12-13): the connector reads and changes the whole app (api/_jarvis/read-more.js, extras.js, areas/), 25 tools.
+- Jarvis connector (2026-12-13): LynxOS as a Claude custom connector. Server api/mcp.js with helpers in api/_jarvis/; shared money rules in src/lib/rules/; owner docs in docs/jarvis/ (project-instructions.md, connect.md). Sign-in = Supabase's OAuth server; consent page src/screens/OAuthConsent.jsx at /oauth/consent. Module 2 (2026-12-13): the connector reads and changes the whole app (api/_jarvis/read-more.js, extras.js, areas/), 25 tools. Since migration 026 (2026-12-16) the database only accepts connector keys from the allowed Claude client and keeps app-only actions out of its reach.
 
 ## Navigation
 Bottom tab bar: Home · Transactions · Analytics · Savings · Investments, with the [+] button on its own at the right (changed 2026-10-14).
@@ -326,6 +326,10 @@ Left to do:
 Done:
 - Pension units add up (owner's request): each pension_entries row holds the units bought since the previous entry (0 allowed; the first = all units held before LynxOS); units held, per unit and units this year use the running total, in the app and in Jarvis. Published.
 - Security advisor: migration 025 (applied by Claude) revokes EXECUTE on public.rls_auto_enable() (Supabase's event-trigger helper that turns RLS on for new public tables) from public/anon/authenticated; checked that a new table still gets RLS. Only warning left: leaked password protection (needs Supabase's Pro plan; owner chose to leave it).
+
+### 2026-12-16
+Done:
+- Jarvis security review + fixes (owner's request). Migration 026 (applied by Claude after a backup): connector keys (Supabase OAuth tokens, claim client_id) are limited in the database itself. Only the OAuth clients listed in public.connector_client_ok() may use a key (today only Claude, a8224066-b734-4474-be5e-c33df5af1a28, registered 2026-12-13): a restrictive "allowed apps only" policy on all 11 app tables; any other OAuth app sees and changes nothing. Even Claude can't: run delete_my_data, delete / archive / change the type of an account, delete a goal or pension entry, change user_settings except answers.brokerCash (trigger connector_app_only), touch push_subscriptions or reminder_log. The app's own logins (no client_id) and server jobs are unaffected; tested in the database with pretend keys for all three cases (rolled back). api/mcp.js accepts only keys with a client_id that connector_client_ok() allows (401 for an app login, 403 for another app). Broker cash saves with update (never insert). Connect page: "Only allow if you just pressed Connect in your own Claude…". If the connector is ever re-added in Claude, its new client id must be added to connector_client_ok() (new migration), or Jarvis answers "This app is not allowed". auth.oauth_clients had only Claude (checked 2026-12-16).
 
 Next:
 - Monthly budget per category: owner declined for now (would need a data-model change).

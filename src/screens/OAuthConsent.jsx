@@ -110,6 +110,9 @@ function Consent({ email }) {
       <h1 className="h-section text-center">Connect {name || 'this app'} to LynxOS</h1>
       <p className="mt-2 text-center text-[15px] text-muted">{name || 'This app'} wants to use your LynxOS data.</p>
       <p className="mt-1 mb-6 text-center text-sm break-words text-muted">It will send you back to {host}</p>
+      <p className="mb-4 text-center text-sm font-semibold break-words text-ink">
+        Only allow if you just pressed Connect in your own Claude. Never for a link someone sent you.
+      </p>
       {foreign && (
         <div className="mb-4 rounded-[24px] bg-warn-bg p-4 shadow-card">
           <p className="text-[15px] font-semibold text-loss">This isn't Claude. Only allow if you started this yourself.</p>
